@@ -66,11 +66,14 @@ function set_default_preferences() {
     PrefManager.defaultPref('widget.use-xdg-desktop-portal.file-picker', 1);
 
     PrefManager.defaultPref('mcf.tabs.showFocusedTabOnly.enabled', true);
-    PrefManager.defaultPref('mcf.tabs.alwaysShowCloseButton', false);
+    PrefManager.defaultPref('mcf.tabs.alwaysShowCloseButton', true);
     PrefManager.defaultPref('mcf.toolbar.tabCounter.enabled', true);
     PrefManager.defaultPref('mcf.toolbar.positionOnTop', false);
     PrefManager.defaultPref('mcf.appmenu.showAllEntries', false);
     PrefManager.defaultPref('mcf.contextmenu.showInspector', false);
+    PrefManager.defaultPref('mcf.contextmenu.showAllEntries', false);
+    // gecko-w10m: themes/release/chrome/w10m-touch.css
+    PrefManager.defaultPref('mcf.touchUI.enabled', true);
     PrefManager.defaultPref('mfc.urlbar.showTrustButton', false);
 }
 

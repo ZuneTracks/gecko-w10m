@@ -54,3 +54,33 @@ the status bar, navigation bar and keyboard leave free as the screen's
 available area (HeadlessScreenHelper, under GECKO_W10M); with the whole
 display there, a list near the bottom "fitted" into the part under the
 navigation bar and was cut off.
+
+## Touch layout
+
+`themes/release/chrome/w10m-touch.css` is the port's own sheet, imported last
+from `themes/release/main.css` and only in the browser window. It is on by
+default and switched off with `mcf.touchUI.enabled` (about:mobile, "Touch-sized
+interface"), which leaves the upstream look.
+
+- Toolbar buttons, the address bar's row and tabs are 48 CSS pixels tall,
+  with 24px icons; so are the rows of the app menu, the tab list, the address
+  bar's suggestions and the context menus.
+- One body size, 15px (the `ui.font.*` prefs in tools/build-appx.sh set Segoe
+  UI at 15 too), and 20px for panel headers. The address bar's 9pt is gone.
+- Square corners, no shadows, and the phone's accent colour (CSS
+  `AccentColor`; #1BA1E2 where it isn't supported) for focus, selection, the
+  open tab, the loading throbber and section headers.
+- The suggestions and panels are moved to clear the taller bars (98px instead
+  of 82px under the suggestions, `100vh - 98px` for panels).
+- The tab counter is a bigger square badge; the tab list has a 48px close
+  button on every row and loses the duplicate-tab, containers, "this window"
+  and Firefox View entries.
+- The app menu also hides accounts, profiles, new (AI/classic) windows, tab
+  groups, chats, print, full screen and referrals, unless
+  `mcf.appmenu.showAllEntries`. The context menu hides new window, split
+  view, AI chat and visual search, send to device, set as desktop background,
+  print and picture-in-picture, unless `mcf.contextmenu.showAllEntries` (new,
+  also in about:mobile). Context menus are as wide as the screen.
+
+`boot.sys.mjs` sets `mcf.tabs.alwaysShowCloseButton` to true here (it matters
+when the tab strip shows more than the open tab).

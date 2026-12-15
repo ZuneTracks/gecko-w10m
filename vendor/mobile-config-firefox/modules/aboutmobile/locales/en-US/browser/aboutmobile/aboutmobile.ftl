@@ -26,6 +26,14 @@ aboutmobile-preference-mcfShowTrustButton =
     .label = Show Protections icon
     .description = Show Protections icon in the address bar
 
+aboutmobile-preference-mcfTouchUIEnabled =
+    .label = Touch-sized interface
+    .description = Larger buttons, menus and tab list, square Windows Phone styling
+
+aboutmobile-preference-mcfContextmenuShowAllEntries =
+    .label = Show full Context Menu
+    .description = Don't hide desktop items (send to device, print, new window) in the Context Menu
+
 aboutmobile-preference-mcfAppmenuShowAllEntries =
     .label = Show full App Menu
     .description = Don't hide any items in App Menu

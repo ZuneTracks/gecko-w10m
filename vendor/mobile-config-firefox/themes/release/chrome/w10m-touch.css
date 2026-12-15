@@ -1,0 +1,361 @@
+/* gecko-w10m: a touch layout for Windows 10 Mobile phones.
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * Loaded last (themes/release/main.css), so it settles what the files before
+ * it left desktop-sized. Off with mcf.touchUI.enabled = false (about:mobile),
+ * which leaves the upstream mobile-config look. See README-PORT.md.
+ *
+ * - Touch targets: toolbar buttons, the address bar's row, tab rows, panel
+ *   and menu rows are 48 CSS pixels tall (9 mm or so on a 6" 1080p phone).
+ * - Type: one body size, 15px Segoe UI (the ui.font.* prefs) for the address
+ *   bar, tabs, menus and lists; 20px for panel headers.
+ * - Metro: square corners, no shadows, the phone's accent colour (AccentColor,
+ *   which Gecko reads from UISettings) for focus, selection and loading.
+ *
+ * Like the rest of the theme this is a user sheet, which every document gets:
+ * the browser window only. Rules for panels and menus are not behind a width
+ * query (see popups.css). */
+
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+@media -moz-pref("mcf.touchUI.enabled") {
+
+    :root {
+        --uniweb-accent: #1BA1E2;
+        --uniweb-accent-text: white;
+        --uniweb-bar-height: 48px;
+        --uniweb-row-height: 48px;
+        --uniweb-icon-size: 24px;
+        --uniweb-body-font-size: 15px;
+        --uniweb-header-font-size: 20px;
+        /* The two bars at the bottom (tabs and navigation), and a hair for
+         * the separator line between them and the page. */
+        --uniweb-toolbox-height: calc(2 * var(--uniweb-bar-height) + 2px);
+    }
+
+    @supports (color: AccentColor) {
+        :root {
+            --uniweb-accent: AccentColor;
+            --uniweb-accent-text: AccentColorText;
+        }
+    }
+
+    /*** Metro: square, flat, accent-coloured ***/
+
+    :root,
+    panel,
+    menupopup {
+        --border-radius-xsmall: 0px !important;
+        --border-radius-small: 0px !important;
+        --border-radius-medium: 0px !important;
+        --border-radius-large: 0px !important;
+        --border-radius-xlarge: 0px !important;
+        --button-border-radius: 0px !important;
+        --toolbarbutton-border-radius: 0px !important;
+        --tab-border-radius: 0px !important;
+        --urlbar-border-radius: 0px !important;
+        --panel-border-radius: 0px !important;
+        --panel-menuitem-border-radius: 0px !important;
+        --menuitem-border-radius: 0px !important;
+        --panel-box-shadow: none !important;
+        --box-shadow-level-1: none !important;
+        --box-shadow-level-2: none !important;
+        --box-shadow-level-3: none !important;
+        --box-shadow-level-4: none !important;
+        --tab-box-shadow-selected: none !important;
+        --focus-outline-color: var(--uniweb-accent) !important;
+        --tab-loading-fill: var(--uniweb-accent) !important;
+        --urlbarview-background-color-selected: var(--uniweb-accent) !important;
+        --urlbarview-text-color-selected: var(--uniweb-accent-text) !important;
+    }
+
+    #urlbar-background,
+    #urlbar vbox.urlbarView,
+    .tab-background {
+        box-shadow: none !important;
+    }
+
+    /* The page that is open: an accent bar along the tab's top edge, where a
+     * Windows Phone pivot marks the current item. */
+    .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+        box-shadow: inset 0 3px 0 var(--uniweb-accent) !important;
+        outline: none !important;
+    }
+
+    #urlbar ::selection,
+    #urlbar-input::selection {
+        background-color: var(--uniweb-accent) !important;
+        color: var(--uniweb-accent-text) !important;
+    }
+
+    /*** The two bars at the bottom ***/
+
+    @media (max-width: 1200px) {
+        #TabsToolbar,
+        #nav-bar {
+            min-height: var(--uniweb-bar-height) !important;
+            --toolbarbutton-padding-outer: 0px !important;
+        }
+
+        /* 48 x 48 buttons around a 24px icon, everywhere on the two bars. */
+        #TabsToolbar .toolbarbutton-1,
+        #nav-bar .toolbarbutton-1 {
+            --toolbarbutton-padding-inner: calc((var(--uniweb-bar-height) - var(--uniweb-icon-size)) / 2) !important;
+            padding: 0 !important;
+        }
+
+        #TabsToolbar .toolbarbutton-1 > .toolbarbutton-icon,
+        #nav-bar .toolbarbutton-1 > .toolbarbutton-icon,
+        #TabsToolbar .toolbarbutton-1 > .toolbarbutton-badge-stack,
+        #nav-bar .toolbarbutton-1 > .toolbarbutton-badge-stack {
+            width: var(--uniweb-bar-height) !important;
+            height: var(--uniweb-bar-height) !important;
+            padding: var(--toolbarbutton-padding-inner) !important;
+        }
+
+        #TabsToolbar .toolbarbutton-1 > .toolbarbutton-badge-stack > .toolbarbutton-icon,
+        #nav-bar .toolbarbutton-1 > .toolbarbutton-badge-stack > .toolbarbutton-icon {
+            width: var(--uniweb-icon-size) !important;
+            height: var(--uniweb-icon-size) !important;
+        }
+
+        /* Tabs: 40px plus Firefox's 4px above and below. */
+        :root {
+            --tab-min-height: calc(var(--uniweb-bar-height) - 8px) !important;
+            --tab-margin-block: 4px !important;
+        }
+
+        .tab-label {
+            font-size: var(--uniweb-body-font-size) !important;
+        }
+
+        /* Room for the open tab beside the two 48px buttons (new tab, the
+         * tab list) and the bar's 7px end padding (tabmenu.css). */
+        @media -moz-pref("mcf.tabs.showFocusedTabOnly.enabled") {
+            #tabbrowser-tabs {
+                --tab-min-width-pref: calc(100vw - 2 * var(--uniweb-bar-height) - 14px) !important;
+            }
+        }
+
+        /* The address bar: a 40px field in the 48px bar, body-sized text
+         * (it was 9pt, to fit more of the address). */
+        :root {
+            --urlbar-height: calc(var(--uniweb-bar-height) - 8px) !important;
+        }
+
+        #urlbar-container {
+            min-height: var(--uniweb-bar-height) !important;
+        }
+
+        #urlbar-input {
+            font-size: var(--uniweb-body-font-size) !important;
+        }
+
+        /* The suggestions open upwards from the bar at the bottom, above
+         * both bars -- the keyboard is under them, the screen's available
+         * area ends where it starts. These follow the bars' new height. */
+        @media not (-moz-pref("mcf.toolbar.positionOnTop")) {
+            .urlbarView {
+                inset: 0px 0px calc(var(--uniweb-toolbox-height) + 2px) 0px !important;
+            }
+
+            vbox.urlbarView {
+                bottom: var(--uniweb-toolbox-height) !important;
+            }
+        }
+
+        @media -moz-pref("mcf.toolbar.positionOnTop") {
+            .urlbarView {
+                inset: calc(var(--uniweb-toolbox-height) + 2px) 0px 0px 0px !important;
+            }
+
+            vbox.urlbarView {
+                top: var(--uniweb-toolbox-height) !important;
+            }
+        }
+
+        /* Panels (app menu, tab list) fill the screen above the bars. */
+        panel,
+        panel > box.panel-viewcontainer {
+            max-height: calc(100vh - var(--uniweb-toolbox-height)) !important;
+            min-height: calc(100vh - var(--uniweb-toolbox-height)) !important;
+        }
+    }
+
+    .urlbarView {
+        --urlbarview-row-min-height: var(--uniweb-row-height) !important;
+        font-size: var(--uniweb-body-font-size) !important;
+    }
+
+    /*** Tab counter: a bigger square badge ***/
+
+    @media (-moz-pref("mcf.toolbar.tabCounter.enabled")) and (not (-moz-pref("sidebar.verticalTabs"))) {
+        #alltabs-button > .toolbarbutton-badge-stack::before {
+            top: 50% !important;
+            bottom: auto !important;
+            transform: translate(-50%, -50%) !important;
+            border-width: 2px !important;
+            border-radius: 0 !important;
+            padding: 1px 6px !important;
+            min-width: 12px;
+            text-align: center;
+            font-size: 13px !important;
+            line-height: 16px;
+        }
+    }
+
+    /*** Panels and menus: full-width rows a finger tall ***/
+
+    panel,
+    menupopup {
+        --panel-menuitem-padding: 12px 16px !important;
+        --panel-menuitem-margin-inline: 0px !important;
+        --panel-menuitem-margin: 0px !important;
+        --menuitem-padding: 12px 16px !important;
+    }
+
+    .subviewbutton,
+    panelview .toolbarbutton-1,
+    menupopup > menuitem,
+    menupopup > menu {
+        min-height: var(--uniweb-row-height) !important;
+        font-size: var(--uniweb-body-font-size) !important;
+    }
+
+    .subviewbutton > .toolbarbutton-icon {
+        width: 20px !important;
+        height: 20px !important;
+        margin-inline-end: 12px !important;
+    }
+
+    .panel-header {
+        min-height: var(--uniweb-row-height) !important;
+    }
+
+    .panel-header > h1 {
+        font-size: var(--uniweb-header-font-size) !important;
+        font-weight: normal !important;
+    }
+
+    .subview-subheader {
+        font-size: var(--uniweb-body-font-size) !important;
+        color: var(--uniweb-accent) !important;
+    }
+
+    /* Separators: just a line, not a band of padding. */
+    toolbarseparator,
+    menuseparator {
+        margin-block: 4px !important;
+    }
+
+    /* Menus that pop up on a long press or from a toolbar button: as wide as
+     * the screen, like a Windows Phone context menu, rather than as wide as
+     * their longest label. */
+    #contentAreaContextMenu,
+    #tabContextMenu,
+    #toolbar-context-menu,
+    #backForwardMenu,
+    #placesContext {
+        width: 100vw !important;
+        min-width: 100vw !important;
+        max-width: 100vw !important;
+    }
+
+    /*** The tab list (the tab counter opens it) ***/
+
+    .all-tabs-item {
+        margin-inline: 0 !important;
+        min-height: var(--uniweb-row-height) !important;
+        font-size: var(--uniweb-body-font-size) !important;
+    }
+
+    .all-tabs-item[selected] {
+        box-shadow: inset 4px 0 0 var(--uniweb-accent) !important;
+        font-weight: 600 !important;
+    }
+
+    .all-tabs-button {
+        min-height: var(--uniweb-row-height) !important;
+    }
+
+    .all-tabs-button > .toolbarbutton-icon {
+        width: var(--uniweb-icon-size) !important;
+        height: var(--uniweb-icon-size) !important;
+    }
+
+    /* A close button on every row, a finger wide. */
+    .all-tabs-secondary-button {
+        min-width: var(--uniweb-row-height) !important;
+        min-height: var(--uniweb-row-height) !important;
+        justify-content: center !important;
+        padding: 0 !important;
+    }
+
+    .all-tabs-close-button {
+        display: flex !important;
+        visibility: visible !important;
+        list-style-image: url(chrome://global/skin/icons/close.svg) !important;
+    }
+
+    .all-tabs-close-button > .toolbarbutton-icon {
+        width: 20px !important;
+        height: 20px !important;
+        margin: 0 !important;
+    }
+
+    /* Desktop extras in the tab list: duplicates, containers, the Firefox
+     * View link, the "this window" header. */
+    @media not (-moz-pref("mcf.appmenu.showAllEntries")) {
+        #allTabsMenu-closeDuplicateTabs,
+        #allTabsMenu-containerTabsButton,
+        #allTabsMenu-containerTabsButton + toolbarseparator,
+        #allTabsMenu-currentWindowHeader,
+        #allTabsMenu-viewAllTabs,
+        #allTabsMenu-allTabsView-tabs + toolbarseparator {
+            display: none !important;
+        }
+    }
+
+    /*** App menu: what a phone has no use for ***/
+
+    @media not (-moz-pref("mcf.appmenu.showAllEntries")) {
+        #appMenu-fxa-status2,
+        #appMenu-fxa-separator,
+        #appMenu-profiles-button,
+        #appMenu-create-profile-button,
+        #appMenu-new-window-button2,
+        #appMenu-new-ai-window-button,
+        #appMenu-new-classic-window-button,
+        #appMenu-tab-groups-button,
+        #appMenu-chats-history-button,
+        #appMenu-print-button2,
+        #appMenu-fullscreen-button2,
+        #appMenu-referrals-separator,
+        #appMenu-referrals-button {
+            display: none !important;
+        }
+    }
+
+    /*** Context menu: what a phone has no use for ***/
+
+    @media not (-moz-pref("mcf.contextmenu.showAllEntries")) {
+        #context-openlink,
+        #context-openlinkinsplitview,
+        #context-openlinksmartwindow,
+        #context-ask-chat,
+        #context-visual-search,
+        #context-sendpagetodevice,
+        #context-sep-sendpagetodevice,
+        #context-sendimage,
+        #context-sendvideo,
+        #context-sendaudio,
+        #context-setDesktopBackground,
+        #context-sep-setbackground,
+        #context-print-selection,
+        #context-printframe,
+        #context-video-pictureinpicture {
+            display: none !important;
+        }
+    }
+
+}
+}

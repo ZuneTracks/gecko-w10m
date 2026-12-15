@@ -5,3 +5,5 @@
 @import "chrome://mobileconfigfirefox/content/themes/release/chrome/private-browsing-indicator.css";
 @import "chrome://mobileconfigfirefox/content/themes/release/chrome/tabmenu.css";
 @import "chrome://mobileconfigfirefox/content/themes/release/chrome/urlbar.css";
+/* gecko-w10m: last, it settles sizes the sheets above leave */
+@import "chrome://mobileconfigfirefox/content/themes/release/chrome/w10m-touch.css";
