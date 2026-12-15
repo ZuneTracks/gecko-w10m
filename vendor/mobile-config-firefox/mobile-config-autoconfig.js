@@ -1178,16 +1178,19 @@ function gecko_low_memory_prefs() {
         "browser.sessionstore.max_tabs_undo": 3,
         "browser.sessionstore.max_windows_undo": 0,
 
-        // Network: Android's buffer and HTTP/2 table sizes, a small memory
-        // cache, and no speculative connections or prefetching.
+        // Network: Android's buffer and HTTP/2 table sizes and a small memory
+        // cache. Preconnecting and following <link rel=prefetch> hints keep
+        // Firefox's own defaults (6 and true): they cost network and disk
+        // cache, not app memory, and without them Google Images' full-size
+        // previews loaded late or not at all, leaving the blurry thumbnail.
         "network.buffer.cache.size": 16384,
         "network.http.http2.default-hpack-buffer": 4096,
         "network.http.http2.push-allowance": 32768,
         "network.http.largeKeepaliveFactor": 10,
         "browser.cache.memory.capacity": 4096,
-        "network.http.speculative-parallel-limit": 0,
+        "network.http.speculative-parallel-limit": 6,
         "network.dns.disablePrefetch": true,
-        "network.prefetch-next": false,
+        "network.prefetch-next": true,
         "browser.places.speculativeConnect.enabled": false,
         "browser.urlbar.speculativeConnect.enabled": false,
 
