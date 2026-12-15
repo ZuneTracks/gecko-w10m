@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -290,6 +291,15 @@ class EngineView {
   bool forceKeyboard_ = false;
   void ApplyInputKind(int32_t kind);
   bool clearing_ = false;  // emptying the sink, so ignore its own change
+  // Word Flow: the sink keeps the text around the caret so the keyboard can
+  // swipe, suggest and correct it. sent_ is what the sink held when the
+  // engine was last brought up to date; each change is sent as the
+  // difference from it. predictive_: the field's keyboard has Word Flow, so
+  // the sink keeps its text (otherwise it is emptied after every change).
+  std::wstring sent_;
+  bool predictive_ = false;
+  void ResetSink(const wchar_t* why);
+  void SetSinkText(std::wstring const& text);
   int32_t fullWidth_ = 0;
   int32_t fullHeight_ = 0;
   double rawPerView_ = 1.0;

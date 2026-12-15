@@ -403,6 +403,8 @@ void EngineView::WireKeyboard() {
   // input on, which is a candidate for why nothing typed arrives, so it is an
   // ordinary text box again.
   sink_.AcceptsReturn(false);
+  // Prediction (Word Flow: swiping, suggestions, autocorrect) is turned on
+  // per field, in ApplyInputKind.
   sink_.IsSpellCheckEnabled(false);
   sink_.IsTextPredictionEnabled(false);
 
@@ -413,27 +415,79 @@ void EngineView::WireKeyboard() {
   // characters on the window was the mistake -- the keyboard appeared, the
   // sink held focus, and nothing was ever delivered to listen for.
   //
-  // So whatever lands here is passed on and the sink is emptied again, which
-  // keeps it from growing and keeps the next change a pure delta.
+  // Word Flow edits what is already there: a suggestion replaces the word
+  // being typed, autocorrect rewrites the last one, a swipe adds a word and a
+  // space and takes the space back before punctuation. So the sink keeps its
+  // text, and what changed is sent as the difference from what the engine has
+  // already been given (sent_): a Backspace for every character after the
+  // longest common start, then the new end as text. The engine's caret is at
+  // the end of that text, because the sink is reset whenever it might not be
+  // (ResetSink). A keyboard without Word Flow -- passwords above all -- gets
+  // an empty sink after every change, as before, so the sink never holds what
+  // was typed there.
   sink_.TextChanged([this](winrt::Windows::Foundation::IInspectable const&,
                            Controls::TextChangedEventArgs const&) {
     if (clearing_) {
       return;
     }
-    auto typed = sink_.Text();
-    Log::Write(L"view: the sink changed, " + std::to_wstring(typed.size()) +
-               L" characters, engine " +
-               std::wstring(text_ && typing_ ? L"told" : L"not told"));
-    if (typed.empty()) {
+    std::wstring now{sink_.Text()};
+    // The event may come after the sink was set from here (TextChanged is
+    // queued), so it is the text, not the flag, that says whether anything
+    // is new: the sink set to sent_ is no change at all.
+    if (now == sent_) {
       return;
     }
-    if (text_ && typing_) {
-      text_(reinterpret_cast<const uint16_t*>(typed.c_str()),
-            static_cast<int32_t>(typed.size()));
+    size_t common = 0;
+    while (common < now.size() && common < sent_.size() &&
+           now[common] == sent_[common]) {
+      ++common;
     }
-    clearing_ = true;
-    sink_.Text(L"");
-    clearing_ = false;
+    // Never split a surrogate pair: the engine deletes characters, not
+    // halves of one.
+    if (common > 0 && IS_HIGH_SURROGATE(sent_[common - 1])) {
+      --common;
+    }
+    std::wstring added = now.substr(common);
+    size_t erase = 0;
+    for (size_t i = common; i < sent_.size(); ++i) {
+      if (!IS_LOW_SURROGATE(sent_[i])) {
+        ++erase;
+      }
+    }
+    const bool told = text_ && key_ && typing_;
+    Log::Write(L"view: the sink changed, " + std::to_wstring(erase) +
+               L" back, " + std::to_wstring(added.size()) +
+               L" new, engine " + std::wstring(told ? L"told" : L"not told"));
+    if (told) {
+      for (size_t i = 0; i < erase; ++i) {
+        key_(8);
+      }
+      if (!added.empty()) {
+        text_(reinterpret_cast<const uint16_t*>(added.c_str()),
+              static_cast<int32_t>(added.size()));
+      }
+    }
+    sent_ = std::move(now);
+
+    if (!predictive_ || !told) {
+      SetSinkText(L"");
+      return;
+    }
+    // Only the last words are kept, so the sink never grows: the start is
+    // cut at a space once there are more than 64 characters. Nothing is sent
+    // for it -- the engine keeps the text; only the sink forgets it.
+    constexpr size_t kKeep = 64;
+    if (sent_.size() > kKeep) {
+      size_t cut = sent_.size() - kKeep;
+      const size_t space = sent_.find(L' ', cut);
+      if (space != std::wstring::npos && space + 1 < sent_.size()) {
+        cut = space + 1;
+      }
+      if (cut < sent_.size() && IS_LOW_SURROGATE(sent_[cut])) {
+        ++cut;
+      }
+      SetSinkText(sent_.substr(cut));
+    }
   });
 
   // There is no second way in. Characters were also being taken from the
@@ -450,12 +504,22 @@ void EngineView::WireKeyboard() {
     if (!key_ || !typing_) {
       return;
     }
-    // Only the keys that produce no text, so there is nothing here that the
-    // sink's own change also reports. Backspace on an empty sink changes
-    // nothing, and Enter cannot, so neither is delivered twice.
+    // Only the keys that produce no text. Backspace is the sink's own once it
+    // holds text (Word Flow): it deletes there and the change is sent as a
+    // Backspace, so it is passed on here only when the sink is empty and has
+    // nothing to change. The rest move the engine's caret or leave the field,
+    // after which the sink's text is no longer what is before the caret, so
+    // it starts again empty.
     const int32_t code = static_cast<int32_t>(args.VirtualKey());
     switch (code) {
       case 8:   // Back
+        if (!sent_.empty()) {
+          break;
+        }
+        Log::Write(L"key: 8 sent to the engine");
+        key_(code);
+        args.Handled(true);
+        break;
       case 9:   // Tab
       case 13:  // Enter
       case 27:  // Escape
@@ -469,6 +533,7 @@ void EngineView::WireKeyboard() {
       case 40:  // Down
       case 46:  // Delete
         Log::Write(L"key: " + std::to_wstring(code) + L" sent to the engine");
+        ResetSink(L"a key moved the caret");
         key_(code);
         args.Handled(true);
         break;
@@ -984,8 +1049,40 @@ void EngineView::ApplyInputKind(int32_t kind) {
   scopeName.NameValue(value);
   scope.Names().Append(scopeName);
   sink_.InputScope(scope);
+  // Word Flow -- swiping, suggestions above the keys, autocorrect -- for
+  // text and search fields, which includes the address bar: its
+  // inputmode="mozAwesomebar" reaches here as text (HeadlessWidget's KindOf),
+  // not as a URL. None for passwords, addresses, numbers and URLs, whose
+  // keyboards have no use for words.
+  predictive_ = kind == 0 || kind == 6;
+  sink_.IsTextPredictionEnabled(predictive_);
+  sink_.IsSpellCheckEnabled(predictive_);
+  ResetSink(L"the field's keyboard changed");
   Log::Write(std::wstring(L"view: the field is ") + name +
-             L", the keyboard follows");
+             L", the keyboard follows" +
+             (predictive_ ? L", with Word Flow" : L""));
+}
+
+// The sink starts again empty: whatever the engine already has stays there.
+void EngineView::ResetSink(const wchar_t* why) {
+  if (sent_.empty()) {
+    return;
+  }
+  Log::Write(std::wstring(L"view: the sink starts again, ") + why);
+  SetSinkText(L"");
+}
+
+// Sets the sink without anything being sent for it, with the caret at the
+// end, where the engine's is.
+void EngineView::SetSinkText(std::wstring const& text) {
+  sent_ = text;
+  if (!sink_) {
+    return;
+  }
+  clearing_ = true;
+  sink_.Text(winrt::hstring{text});
+  sink_.Select(static_cast<int32_t>(text.size()), 0);
+  clearing_ = false;
 }
 
 // Whether the engine wants text, with a short memory. While text is being
@@ -1034,6 +1131,10 @@ void EngineView::FollowTextInput() {
   }
   lastTextSerial_ = serial;
   typing_ = wants;
+  // A field focused or left, a navigation, a tap that put the caret
+  // somewhere else in the field: what is before the engine's caret is not
+  // what the sink holds any more.
+  ResetSink(wants ? L"a field was focused or tapped" : L"the field was left");
   if (wants) {
     // Someone may be about to paste: what the phone's clipboard holds now.
     ClipboardRefresh(L"a field took the focus");
@@ -1608,6 +1709,8 @@ void EngineView::OnReleased(uint32_t id,
                  L" ms on the glass, " + std::to_wstring(fingers_.size()) +
                  L" other finger(s) held");
       tapKeyboardCheckAt_ = ::GetTickCount64() + 300;
+      // A tap in a field may have moved its caret.
+      ResetSink(L"a tap");
     }
     return;
   }
