@@ -72,6 +72,8 @@ interface"), which leaves the upstream look.
   open tab, the loading throbber and section headers.
 - The suggestions and panels are moved to clear the taller bars (98px instead
   of 82px under the suggestions, `100vh - 98px` for panels).
+- The open tab is at most half the strip wide (it filled it); several tabs
+  share the strip and shrink, and the new-tab button stays at the right.
 - The tab counter is a bigger square badge; the tab list has a 48px close
   button on every row and loses the duplicate-tab, containers, "this window"
   and Firefox View entries.

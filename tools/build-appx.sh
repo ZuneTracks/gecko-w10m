@@ -423,6 +423,24 @@ pref("startup.homepage_welcome_url.additional", "");
 pref("startup.homepage_override_url", "");
 pref("browser.aboutwelcome.enabled", false);
 pref("browser.startup.upgradeDialog.enabled", false);
+
+// No Firefox promotions. The app menu opened on a "Make Nightly your primary
+// browser" card: ASRouter's MENU_MESSAGE_DEFAULT_CTA, which comes from the
+// local onboarding provider, so that provider is switched off here along with
+// the remote ones (CFR, experiments, message groups). The default-browser
+// check and its notification bar go too; the phone has no default browser to
+// set. Sync can't sign in from here, and its menu rows went only on phones
+// with 1.5 GB or less (mobile-config-autoconfig.js), so it is off for all.
+pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.defaultbrowser.notificationbar", false);
+pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{\"id\":\"onboarding\",\"type\":\"local\",\"localProvider\":\"OnboardingMessageProvider\",\"enabled\":false,\"exclude\":[]}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{\"id\":\"cfr\",\"enabled\":false,\"type\":\"remote-settings\",\"collection\":\"cfr\",\"updateCycleInMs\":3600000}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.messaging-experiments", "{\"id\":\"messaging-experiments\",\"enabled\":false,\"type\":\"remote-experiments\",\"updateCycleInMs\":3600000}");
+pref("browser.newtabpage.activity-stream.asrouter.providers.message-groups", "{\"id\":\"message-groups\",\"enabled\":false,\"type\":\"remote-settings\",\"collection\":\"message-groups\",\"updateCycleInMs\":3600000}");
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false);
+pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
+pref("messaging-system.askForFeedback", false);
+pref("identity.fxaccounts.enabled", false);
 // Memory. The engine's defaults are a desktop's; these are the values Firefox
 // for Android ships for phones of this class, where the cache sizes below
 // were sized for a machine with a swap file. The phone gives an app a fixed

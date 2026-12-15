@@ -128,11 +128,25 @@
             font-size: var(--uniweb-body-font-size) !important;
         }
 
-        /* Room for the open tab beside the two 48px buttons (new tab, the
-         * tab list) and the bar's 7px end padding (tabmenu.css). */
+        /* The open tab takes up to half the strip, not all of it; more tabs
+         * share it and shrink (to Firefox's 76px each, then they scroll).
+         * The new-tab button stays at the right with the tab counter: with
+         * the tabs no longer overflowing, Firefox would put its own new-tab
+         * button right after the last tab instead. */
         @media -moz-pref("mcf.tabs.showFocusedTabOnly.enabled") {
-            #tabbrowser-tabs {
-                --tab-min-width-pref: calc(100vw - 2 * var(--uniweb-bar-height) - 14px) !important;
+            #tabbrowser-tabs,
+            :root[privatebrowsingmode="temporary"] #tabbrowser-tabs {
+                --tab-min-width: 76px !important;
+                --tab-min-width-pref: 76px !important;
+                --tab-max-width: 50vw !important;
+            }
+
+            #tabs-newtab-button {
+                display: none !important;
+            }
+
+            #TabsToolbar #new-tab-button {
+                display: flex !important;
             }
         }
 
@@ -357,5 +371,18 @@
         }
     }
 
+}
+
+/* Firefox's own promotions in the app menu, whatever the touch layout: the
+ * "make this your default browser" card (an ASRouter menu message, switched
+ * off at the source by the onboarding-provider pref in tools/build-appx.sh)
+ * and the Sync sign-in rows (identity.fxaccounts.enabled is false). Neither
+ * can do anything on the phone. */
+#appMenu-menu-message,
+#PanelUI-fxa-menu-message,
+#appMenu-fxa-status2,
+#appMenu-fxa-sign-in-promo,
+#appMenu-fxa-separator {
+    display: none !important;
 }
 }
