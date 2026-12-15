@@ -702,6 +702,44 @@ pref("datareporting.policy.dataSubmissionEnabled", false);
 pref("toolkit.telemetry.unified", false);
 pref("toolkit.telemetry.archive.enabled", false);
 
+// One typeface across the app: Segoe UI, the phone's own. The browser chrome
+// takes its system fonts from the native look and feel, whose
+// SystemParametersInfoW(SPI_GETNONCLIENTMETRICS) fails in the app container,
+// so with nothing else it had no UI font at all and drew menus, the address
+// bar and the panels in Times New Roman. nsXPLookAndFeel::GetFontValue reads
+// these ui.font.* prefs before it asks the system: a name each (one family,
+// not a list) and a size in CSS px, a string read as a float; without the size
+// it is 16. 15 px is the phone's body text (BodyTextBlockStyle).
+pref("ui.font.caption", "Segoe UI");
+pref("ui.font.caption.size", "15");
+pref("ui.font.icon", "Segoe UI");
+pref("ui.font.icon.size", "15");
+pref("ui.font.menu", "Segoe UI");
+pref("ui.font.menu.size", "15");
+pref("ui.font.message-box", "Segoe UI");
+pref("ui.font.message-box.size", "15");
+pref("ui.font.small-caption", "Segoe UI");
+pref("ui.font.small-caption.size", "15");
+pref("ui.font.status-bar", "Segoe UI");
+pref("ui.font.status-bar.size", "15");
+pref("ui.font.-moz-pull-down-menu", "Segoe UI");
+pref("ui.font.-moz-pull-down-menu.size", "15");
+pref("ui.font.-moz-button", "Segoe UI");
+pref("ui.font.-moz-button.size", "15");
+pref("ui.font.-moz-list", "Segoe UI");
+pref("ui.font.-moz-list.size", "15");
+pref("ui.font.-moz-field", "Segoe UI");
+pref("ui.font.-moz-field.size", "15");
+// And pages that name no font, or only a generic one, in the same face:
+// serif included, so an unstyled page matches the chrome around it.
+// Monospace keeps the platform default (Courier New / Consolas, both on W10M).
+pref("font.default.x-western", "sans-serif");
+pref("font.name.sans-serif.x-western", "Segoe UI");
+pref("font.name.serif.x-western", "Segoe UI");
+pref("font.default.x-unicode", "sans-serif");
+pref("font.name.sans-serif.x-unicode", "Segoe UI");
+pref("font.name.serif.x-unicode", "Segoe UI");
+
 // Canvas 2D was drawing on the CPU for a reason that does not apply here:
 // upstream only accelerates it in the GPU process, and there is none, so the
 // feature reported "Disabled by GPU Process disabled". allow-in-parent is the
