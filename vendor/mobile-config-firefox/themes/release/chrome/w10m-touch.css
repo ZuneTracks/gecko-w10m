@@ -329,6 +329,26 @@
         }
     }
 
+    /*** The address bar's "This time search with:" list ***/
+
+    /* It kept Firefox's desktop size: a list as wide as the longest engine
+     * name, inside a wider panel, with 24px rows. Here it spans the screen
+     * like the other menus, with 48px rows (12px above and below a 24px
+     * line). Firefox's own padding variables, set from outside, reach into
+     * each row's shadow button. */
+    .searchmode-switcher-panel-list {
+        max-width: none !important;
+        min-width: calc(100vw - 16px) !important;
+        width: 100% !important;
+    }
+
+    .searchmode-switcher-panel-list > panel-item {
+        --panel-item-button-padding: 12px var(--space-small);
+        font-size: var(--uniweb-body-font-size);
+        line-height: 24px;
+        min-height: var(--uniweb-row-height);
+    }
+
     /*** App menu: what a phone has no use for ***/
 
     @media not (-moz-pref("mcf.appmenu.showAllEntries")) {
