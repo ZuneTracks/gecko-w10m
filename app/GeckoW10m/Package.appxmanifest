@@ -35,7 +35,7 @@
   <Identity
       Name="Gecko"
       Publisher="CN=Computershik"
-      Version="155.0.1.186"
+      Version="155.0.1.189"
       ProcessorArchitecture="arm" />
 
   <mp:PhoneIdentity
