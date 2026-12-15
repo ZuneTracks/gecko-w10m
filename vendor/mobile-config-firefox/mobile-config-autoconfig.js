@@ -1605,7 +1605,7 @@ function gecko_note_downloads() {
         // Interop unlock alone: the engine downloads into LocalState and the
         // shell copies each finished file to where it belongs -- the folder
         // chosen in the settings, the file chosen in a Save As, or the
-        // phone's Downloads\Gecko (client/FileBridge.cpp). Downloads already
+        // phone's Downloads\UniWeb (client/FileBridge.cpp). Downloads already
         // finished when the list is read were handed over in their session.
         const staging = Services.env.get("GECKO_W10M_DOWNLOAD_STAGING");
         const handedOver = new WeakSet();

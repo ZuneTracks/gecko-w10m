@@ -636,7 +636,7 @@ void MainPage::BuildUi() {
                                     ? ColorHelper::FromArgb(255, 255, 0, 255)
                                     : ContentBg()));
   statusText_ = TextBlock();
-  statusText_.Text(L"Gecko");
+  statusText_.Text(L"UniWeb");
   statusText_.HorizontalAlignment(HorizontalAlignment::Center);
   statusText_.VerticalAlignment(VerticalAlignment::Center);
   statusText_.TextWrapping(TextWrapping::Wrap);

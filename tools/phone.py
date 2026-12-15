@@ -27,7 +27,7 @@ import urllib.request
 import uuid
 
 PORTAL = os.environ.get("GECKO_W10M_PORTAL", "http://127.0.0.1:10080")
-PACKAGE_PREFIX = "Gecko_"
+PACKAGE_PREFIX = "ZuneTracks.UniWeb_"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPX_DIR = os.path.join(ROOT, "app", "GeckoW10m", "AppPackages")
 # Files in the package's LocalAppData, by their folder under it.
@@ -149,9 +149,9 @@ def install_through_portal(appx):
 def cmd_install(a):
     appx = a.appx
     if not appx:
-        candidates = glob.glob(os.path.join(APPX_DIR, "Gecko_*_ARM.appx"))
+        candidates = glob.glob(os.path.join(APPX_DIR, "UniWeb_*_ARM.appx"))
         if not candidates:
-            sys.exit(f"no Gecko_*_ARM.appx in {APPX_DIR}")
+            sys.exit(f"no UniWeb_*_ARM.appx in {APPX_DIR}")
         appx = max(candidates, key=os.path.getmtime)
     print(f"installing {os.path.basename(appx)} on {PORTAL} (app data kept)")
     if _usb():

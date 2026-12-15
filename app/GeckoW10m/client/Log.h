@@ -48,7 +48,7 @@ class Log {
 
   // Full path of the log file, or empty if Init has not run.
   static std::wstring Path();
-  // Copies the logs into Pictures\Gecko logs. LocalState cannot be reached
+  // Copies the logs into Pictures\UniWeb logs. LocalState cannot be reached
   // from outside on a phone whose Device Portal has no file explorer
   // (Windows 10 Mobile 1511), but the Pictures library is what every phone
   // shows over USB. Called at launch -- so the previous run's ending is

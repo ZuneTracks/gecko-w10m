@@ -92,7 +92,7 @@ text = re.sub(r'(<Identity[^>]*?Version=")[0-9.]+(")',
 open(path, "w", encoding="utf-8").write(text)
 PY
 echo "=== version $VERSION (build $BUILD) ==="
-PKG="$OUT/Gecko_${VERSION}_ARM.appx"
+PKG="$OUT/UniWeb_${VERSION}_ARM.appx"
 
 # A stage left over from the last build must really be gone: files that were
 # just written can still be held open for a moment (the antivirus scans them),
@@ -897,10 +897,10 @@ echo "=== sign ==="
 # the environment it hands to children, and signtool needs a temp directory to
 # repack an appx. See tools/sign-appx.ps1.
 # The signer's subject must be exactly the manifest's Publisher or the package
-# will not install. app/GeckoW10m/Gecko.pfx (not tracked) is used when it is
+# will not install. app/GeckoW10m/UniWeb.pfx (not tracked) is used when it is
 # there; otherwise sign-appx.ps1 makes a self-signed certificate for that
-# Publisher. Gecko.cer beside it is the certificate to trust on the phone.
-CERT="$APP/Gecko.pfx"
+# Publisher. UniWeb.cer beside it is the certificate to trust on the phone.
+CERT="$APP/UniWeb.pfx"
 PUBLISHER="$(tr -d '\r' < "$APP/Package.appxmanifest" | sed -n '/<Identity/,/\/>/{s/.*Publisher="\([^"]*\)".*/\1/p}' | head -1)"
 powershell.exe -NoProfile -ExecutionPolicy Bypass \
   -File "$(cygpath -w "$ROOT/tools/sign-appx.ps1")" \
@@ -911,18 +911,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass \
 
 # The certificate the package is signed with. A phone will not install a
 # sideloaded package whose signer it does not trust, so this travels with it.
-if [ -f "$APP/Gecko.cer" ]; then
-  cp "$APP/Gecko.cer" "$OUT/Gecko.cer"
+if [ -f "$APP/UniWeb.cer" ]; then
+  cp "$APP/UniWeb.cer" "$OUT/UniWeb.cer"
   cat > "$OUT/INSTALL.txt" <<'INSTALL'
-Gecko for Windows 10 Mobile
-===========================
+UniWeb for Windows 10 Mobile
+============================
 
 The package needs nothing else installed: the C++ runtime it uses is inside
 it, and there are no framework dependencies to fetch.
 
 Two things the phone does need, and both are about the phone, not the package:
 
-1. Trust the signing certificate. Copy Gecko.cer to the phone and open it,
+1. Trust the signing certificate. Copy UniWeb.cer to the phone and open it,
    or install it through Interop Tools / WPinternals. Without this the
    installer refuses the package as untrusted, which is the usual reason a
    sideload fails on a device that has never seen this signer before.

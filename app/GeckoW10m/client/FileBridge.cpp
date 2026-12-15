@@ -579,7 +579,7 @@ JsonObject Export(std::wstring const& path, std::wstring const& dir) {
                  .get();
     } else {
       // The phone's Downloads; the system puts an app's files in a folder
-      // named after it, Downloads\Gecko.
+      // named after it, Downloads\UniWeb.
       if (!dir.empty()) {
         Log::Write(L"files: no access kept for " + dir +
                    L" (chosen before this version?), using Downloads");

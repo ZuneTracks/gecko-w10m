@@ -13,7 +13,7 @@
 //   {"id":N,"op":"file.export","path":"<staged file>","dir":"<chosen folder>"}
 // and the file is copied out through the storage API: into the file picked
 // in a Save As, the folder picked in the settings, or the phone's
-// Downloads\Gecko. The answer is
+// Downloads\UniWeb. The answer is
 //   {"id":N,"op":"file.export","ok":true|false,"path":..,"where":..,"error":..}
 #pragma once
 

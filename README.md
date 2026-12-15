@@ -88,7 +88,7 @@ takes about half an hour on 16 cores; after that the steps can be run one by one
 
 ### Signing
 
-The package is signed with `app/GeckoW10m/Gecko.pfx` (not in the repository; password
+The package is signed with `app/GeckoW10m/UniWeb.pfx` (not in the repository; password
 `gecko_w10m`, or `GECKO_W10M_PFX_PASSWORD`). When there is none, a self-signed certificate
 is made for the manifest's `Publisher`. The signer must match that Publisher exactly, so
 to publish your own build change `Publisher` in `app/GeckoW10m/Package.appxmanifest`

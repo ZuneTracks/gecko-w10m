@@ -51,7 +51,7 @@ if (-not (Test-Path $Certificate)) {
     if (-not $Subject) { throw "no certificate at $Certificate, and no -Subject to make one for" }
     Write-Output "    creating a self-signed certificate ($Subject)"
     $cert = New-SelfSignedCertificate -Type Custom -Subject $Subject `
-        -KeyUsage DigitalSignature -FriendlyName 'GeckoW10m W10M' `
+        -KeyUsage DigitalSignature -FriendlyName 'UniWeb' `
         -CertStoreLocation 'Cert:\CurrentUser\My' `
         -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
     $secure = ConvertTo-SecureString -String $Password -Force -AsPlainText

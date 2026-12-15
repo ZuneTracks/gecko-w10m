@@ -242,14 +242,14 @@ void PrepareProfile(const std::wstring& profile, int width, int height,
 // folder refuses the app container, and every download failed with
 // NS_ERROR_FILE_ACCESS_DENIED. There the engine downloads into
 // LocalState\Downloads, and the shell copies each finished file out through
-// the storage API (client/FileBridge.cpp) -- to Downloads\Gecko, or wherever
+// the storage API (client/FileBridge.cpp) -- to Downloads\UniWeb, or wherever
 // the user chose. The engine reads both variables: the first is its system
 // Downloads folder (xpcom/io/SpecialSystemDirectory.cpp), the second makes
 // every download land there whatever folder is chosen
 // (uriloader/exthandler/nsExternalHelperAppService.cpp,
 // toolkit/components/downloads/DownloadIntegration.sys.mjs).
 void PrepareDownloads(const std::wstring& localState) {
-  const std::wstring direct = L"C:\\Data\\Users\\Public\\Downloads\\Gecko";
+  const std::wstring direct = L"C:\\Data\\Users\\Public\\Downloads\\UniWeb";
   ::CreateDirectoryW(direct.c_str(), nullptr);
   const std::wstring probe = direct + L"\\.gecko-write-test";
   CREATEFILE2_EXTENDED_PARAMETERS params = {};

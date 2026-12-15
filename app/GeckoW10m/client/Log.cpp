@@ -152,7 +152,7 @@ void Log::Mirror() {
     using namespace winrt::Windows::Storage;
     FlushFromFault();
     auto folder = KnownFolders::PicturesLibrary()
-                      .CreateFolderAsync(L"Gecko logs",
+                      .CreateFolderAsync(L"UniWeb logs",
                                          CreationCollisionOption::OpenIfExists)
                       .get();
     const std::wstring dir = g_path.substr(0, g_path.rfind(L'\\') + 1);
@@ -174,7 +174,7 @@ void Log::Mirror() {
       ++copied;
     }
     Write(L"mirror: " + std::to_wstring(copied) +
-          L" logs copied to Pictures\\Gecko logs");
+          L" logs copied to Pictures\\UniWeb logs");
   } catch (winrt::hresult_error const& e) {
     Write(L"mirror: failed", std::wstring(e.message()));
   } catch (...) {
