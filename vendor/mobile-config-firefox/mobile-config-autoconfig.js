@@ -123,6 +123,24 @@ function gecko_fix_homepage() {
     }
 }
 
+// Port: a phone has no default browser to set, so Firefox must never ask. The
+// startup dialog ("Make Nightly your default browser?") comes from
+// BrowserGlue -> DefaultBrowserCheck.willCheckDefaultBrowser, which prompts
+// only when ShellService.shouldCheckDefaultBrowser is true, and that is this
+// pref. The default is false in 00-gecko.js (tools/build-appx.sh); locking it
+// here also overrides a value a profile already carries, and keeps the
+// ASRouter messages that target "checkDefaultBrowser && !isDefaultBrowser"
+// from matching.
+function gecko_never_ask_default_browser() {
+    try {
+        lockPref("browser.shell.checkDefaultBrowser", false);
+        lockPref("browser.defaultbrowser.notificationbar", false);
+    } catch (e) {
+        log("could not lock the default-browser prefs: " + e);
+    }
+}
+gecko_never_ask_default_browser();
+
 
 // The autoconfig scope has no setTimeout; this is the same thing on an
 // nsITimer, and it keeps the timer alive for as long as it is needed.

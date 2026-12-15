@@ -432,6 +432,9 @@ pref("browser.startup.upgradeDialog.enabled", false);
 // set. Sync can't sign in from here, and its menu rows went only on phones
 // with 1.5 GB or less (mobile-config-autoconfig.js), so it is off for all.
 pref("browser.shell.checkDefaultBrowser", false);
+pref("browser.shell.skipDefaultBrowserCheckOnFirstRun", true);
+pref("browser.shell.didSkipDefaultBrowserCheckOnFirstRun", true);
+pref("browser.shell.defaultBrowserCheckCount", 99);
 pref("browser.defaultbrowser.notificationbar", false);
 pref("browser.newtabpage.activity-stream.asrouter.providers.onboarding", "{\"id\":\"onboarding\",\"type\":\"local\",\"localProvider\":\"OnboardingMessageProvider\",\"enabled\":false,\"exclude\":[]}");
 pref("browser.newtabpage.activity-stream.asrouter.providers.cfr", "{\"id\":\"cfr\",\"enabled\":false,\"type\":\"remote-settings\",\"collection\":\"cfr\",\"updateCycleInMs\":3600000}");
@@ -441,6 +444,12 @@ pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
 pref("messaging-system.askForFeedback", false);
 pref("identity.fxaccounts.enabled", false);
+
+// No underlined access-key letters (the G of Google, the B of Bing) in menus and popups: they
+// are a cue for a desktop keyboard's Alt key. toolkit/content/widgets/text.js
+// underlines them only while this is non-zero, and 0 also stops Alt from
+// opening the menu bar, which a phone does not have.
+pref("ui.key.menuAccessKey", 0);
 // Memory. The engine's defaults are a desktop's; these are the values Firefox
 // for Android ships for phones of this class, where the cache sizes below
 // were sized for a machine with a swap file. The phone gives an app a fixed
