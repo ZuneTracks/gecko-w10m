@@ -630,3 +630,42 @@
         height: 22px !important;
     }
 }
+
+/* gecko-w10m: prompts -- alert, confirm, the downloads' "launch this?" and the
+ * rest of commonDialog -- in the browser window's dialog box (or a tab's), as
+ * wide as the screen allows, the text wrapped inside it and the buttons big
+ * enough for a finger. commonDialog caps its text at 45em, which is wider than
+ * a phone: laid out at that width a window of its own put its buttons off the
+ * screen. */
+@-moz-document url("chrome://global/content/commonDialog.xhtml") {
+    /* 29em at the root and 45em for the text are both wider than a phone,
+     * about 470 CSS pixels. The root's minimum is what the dialog's width
+     * comes to (it is min-content in a dialog box); not in vw: the dialog
+     * box sizes its frame from this document. */
+    :root {
+        min-width: 22em !important;
+    }
+    #infoContainer {
+        max-width: 24em !important;
+    }
+    #infoTitle, #infoBody {
+        overflow-wrap: anywhere;
+    }
+    dialog::part(dialog-button) {
+        min-height: 48px !important;
+        min-width: 96px !important;
+        padding-inline: 16px !important;
+        font-size: 1.05rem !important;
+    }
+    input[type="text"], input[type="password"] {
+        min-height: 48px !important;
+    }
+    checkbox {
+        min-height: 48px !important;
+    }
+}
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+    .dialogBox {
+        max-width: calc(100vw - 16px) !important;
+    }
+}

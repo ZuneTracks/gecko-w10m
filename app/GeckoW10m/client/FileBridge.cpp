@@ -434,7 +434,20 @@ void LaunchFile(StorageFile const& file, std::wstring const& what) {
   gUi.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
                [file, what]() {
                  try {
-                   winrt::Windows::System::Launcher::LaunchFileAsync(file);
+                   // The answer says whether an app took the file: false
+                   // when the system has none for it, or refuses the type.
+                   winrt::Windows::System::Launcher::LaunchFileAsync(file)
+                       .Completed([what](IAsyncOperation<bool> const& op,
+                                         AsyncStatus status) {
+                         if (status != AsyncStatus::Completed) {
+                           Log::Write(L"open: the system failed to open " +
+                                      what);
+                         } else if (!op.GetResults()) {
+                           Log::Write(L"open: no app took " + what);
+                         } else {
+                           Log::Write(L"open: an app took " + what);
+                         }
+                       });
                    Log::Write(L"open: asked the system to open " + what);
                  } catch (winrt::hresult_error const& error) {
                    Log::Write(L"open: the system refused " + what,

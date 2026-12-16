@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jonathan Hefner <phefner@outlook.com>
+Date: Wed, 16 Dec 2026 12:15:35 -0600
+Subject: [PATCH] W10M: Prompts without a window open in the browser window's
+ dialog box; app packages launch without the executable warning
+
+A prompt with no parent (the download prompter's confirm-launch, for one) opened
+as its own commonDialog window, sized to its content: on a phone that is wider
+than the screen and its buttons end up off it. With the pref
+prompts.windowPromptSubDialog.parentless it opens in the most recent browser
+window's gDialogBox instead.
+
+browser.download.launchWithoutPrompt.extensions lists extensions exempt from the
+executable confirmation; the OS's launcher refuses directly executable types
+and prompts for package installation itself.
+
+Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>
+---
+ .../downloads/DownloadIntegration.sys.mjs     | 24 ++++++++++++++++++-
+ .../components/prompts/src/Prompter.sys.mjs   | 17 +++++++++++++
+ 2 files changed, 40 insertions(+), 1 deletion(-)
+
+diff --git a/toolkit/components/downloads/DownloadIntegration.sys.mjs b/toolkit/components/downloads/DownloadIntegration.sys.mjs
+index c249e8efc6..6550213b43 100644
+--- a/toolkit/components/downloads/DownloadIntegration.sys.mjs
++++ b/toolkit/components/downloads/DownloadIntegration.sys.mjs
+@@ -822,7 +822,7 @@ export var DownloadIntegration = {
+       Services.policies.isExemptExecutableExtension(
+         aDownload.source.url,
+         fileExtension
+-      );
++      ) || this._isLaunchWithoutPromptExtension(fileExtension);
+ 
+     // Ask for confirmation if the file is executable, except for .exe on
+     // Windows where the operating system will show the prompt based on the
+@@ -963,6 +963,28 @@ export var DownloadIntegration = {
+     );
+   },
+ 
++  /**
++   * Whether files with this extension are handed to the system without the
++   * executable warning: browser.download.launchWithoutPrompt.extensions, a
++   * comma-separated list. Windows 10 Mobile lists its app packages there: the
++   * system's own installer asks before anything is installed, and its
++   * launcher refuses the file types that run code directly.
++   */
++  _isLaunchWithoutPromptExtension(fileExtension) {
++    if (!fileExtension) {
++      return false;
++    }
++    let list = Services.prefs.getStringPref(
++      "browser.download.launchWithoutPrompt.extensions",
++      ""
++    );
++    return list
++      .toLowerCase()
++      .split(",")
++      .map(e => e.trim())
++      .includes(fileExtension.toLowerCase());
++  },
++
+   /**
+    * Asks for confirmation for launching the specified executable file. This
+    * can be overridden by regression tests to avoid the interactive prompt.
+diff --git a/toolkit/components/prompts/src/Prompter.sys.mjs b/toolkit/components/prompts/src/Prompter.sys.mjs
+index f196f5ee1f..36c483a5ae 100644
+--- a/toolkit/components/prompts/src/Prompter.sys.mjs
++++ b/toolkit/components/prompts/src/Prompter.sys.mjs
+@@ -1047,6 +1047,23 @@ class ModalPrompter {
+ 
+   async openPrompt(args) {
+     if (!this.browsingContext) {
++      // Windows 10 Mobile: a window of its own is a headless dialog drawn
++      // over the page, sized to one long line of text and cut to the
++      // screen's width -- the "launch this executable?" question came up as
++      // bare text with its buttons off the screen. The browser window's
++      // dialog box is laid out for the phone.
++      if (
++        Services.prefs.getBoolPref(
++          "prompts.windowPromptSubDialog.parentless",
++          false
++        )
++      ) {
++        let win = Services.wm.getMostRecentWindow("navigator:browser");
++        if (win?.gDialogBox) {
++          await this.openInternalWindowPrompt(win, args);
++          return args;
++        }
++      }
+       // We don't have a browsing context, fallback to a window prompt.
+       args.modalType = MODAL_TYPE_WINDOW;
+       this.openWindowPrompt(null, args);

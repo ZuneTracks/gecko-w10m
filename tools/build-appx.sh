@@ -92,7 +92,19 @@ text = re.sub(r'(<Identity[^>]*?Version=")[0-9.]+(")',
 open(path, "w", encoding="utf-8").write(text)
 PY
 echo "=== version $VERSION (build $BUILD) ==="
-PKG="$OUT/UniWeb_${VERSION}_ARM.appx"
+# Two flavours of the same build. "store" (the default) is what goes to the
+# Microsoft Store: no api-set forwarder shims, which Store certification
+# counts as unsupported APIs, and therefore no Windows 10 Mobile 1607 (14393)
+# -- the only OS build that needs them -- so its minimum is raised to 1703.
+# "sideload" carries the shims and keeps the old minimum, for a Lumia 650
+# left on 1607.
+FLAVOUR="${GECKO_W10M_FLAVOUR:-store}"
+case "$FLAVOUR" in
+  store)    PKG="$OUT/UniWeb_${VERSION}_ARM.appx"; MIN_OS="10.0.15063.0" ;;
+  sideload) PKG="$OUT/UniWeb_${VERSION}_ARM_sideload.appx"; MIN_OS="" ;;
+  *) echo "GECKO_W10M_FLAVOUR must be store or sideload, not '$FLAVOUR'" >&2; exit 1 ;;
+esac
+echo "    flavour: $FLAVOUR"
 
 # A stage left over from the last build must really be gone: files that were
 # just written can still be held open for a moment (the antivirus scans them),
@@ -193,6 +205,10 @@ echo "    $(stat -c%s "$STAGE/Gecko.exe") bytes"
 
 echo "=== stage the package ==="
 cp "$APP/Package.appxmanifest" "$STAGE/AppxManifest.xml"
+if [ -n "$MIN_OS" ]; then
+  sed -i "s/MinVersion=\"[0-9.]*\"/MinVersion=\"$MIN_OS\"/g" "$STAGE/AppxManifest.xml"
+  echo "    minimum OS $MIN_OS"
+fi
 mkdir -p "$STAGE/Assets"
 cp "$APP/Assets/"*.png "$STAGE/Assets/"
 
@@ -250,7 +266,12 @@ fi
 
 # The ported engine.
 if [ -d "$DIST" ]; then
-  cp -r "$DIST/." "$STAGE/"
+  # Without the desktop .exes and the toast COM server (see the check before
+  # pack): never copying them avoids racing the antivirus on deletion.
+  # Gecko.exe is linked into the stage above, not taken from dist.
+  (cd "$DIST" && tar cf - --exclude='*.exe' --exclude='./notificationserver.dll' .) | (cd "$STAGE" && tar xf -)
+  tar_status=("${PIPESTATUS[@]}")
+  [ "${tar_status[0]}" -eq 0 ] && [ "${tar_status[1]}" -eq 0 ] || { echo "staging dist failed" >&2; exit 1; }
   # UniWeb branding over the engine's Nightly names and Firefox logos, in
   # the staged omni.ja copies only (the obj dir keeps Mozilla's).
   python "$(cygpath -w "$ROOT/tools/rebrand-omni.py")" "$(cygpath -w "$STAGE")" | sed 's/^/    /'
@@ -897,6 +918,17 @@ pref("webgl.disable-fail-if-major-performance-caveat", false);
 // allows 1000, 300 per site.
 pref("webgl.max-contexts", 16);
 pref("webgl.max-contexts-per-principal", 8);
+
+// Prompts with no window of their own (the downloads' "launch this
+// executable?", the primary password) in the browser window's dialog box:
+// a window of their own is a headless dialog that was sized to one line of
+// text and cut to the screen, its buttons out of reach. See Prompter.sys.mjs.
+pref("prompts.windowPromptSubDialog.parentless", true);
+
+// App packages go to the system's own installer, which asks before anything
+// is installed; Firefox's executable warning before it was one question too
+// many. The system's launcher refuses the types that run code directly.
+pref("browser.download.launchWithoutPrompt.extensions", "appx,appxbundle,msix,msixbundle,appinstaller,xap");
 PREFS
     echo "    app default preferences staged"
   fi
@@ -939,7 +971,12 @@ PREFS
   # Api-set forwarder shims for phones whose OS lacks an api-set name (a
   # Lumia 650 on 1607 lacks api-ms-win-core-fibers-l1-1-0, and the loader
   # refused vcruntime140_app.dll for it). See tools/gen-apiset-shims.py.
-  python "$(cygpath -w "$ROOT/tools/gen-apiset-shims.py")" "$(cygpath -w "$STAGE")" "$(cygpath -w "$OUT/shims")" "$CL" "$(cygpath -w "$LLVM/lld-link.exe")" "$(cygpath -w "$SDK/Lib/$SDKV_LIB/um/arm")"
+  # Sideload flavour only: newer phones never open them.
+  if [ "$FLAVOUR" = sideload ]; then
+    python "$(cygpath -w "$ROOT/tools/gen-apiset-shims.py")" "$(cygpath -w "$STAGE")" "$(cygpath -w "$OUT/shims")" "$CL" "$(cygpath -w "$LLVM/lld-link.exe")" "$(cygpath -w "$SDK/Lib/$SDKV_LIB/um/arm")"
+  else
+    echo "    api-set shims left out (store flavour)"
+  fi
 
   # Control Flow Guard, as lld-link emits it for 32-bit ARM, is wrong: the
   # guard dispatcher reaches its target with bx, and an entry recorded without
@@ -951,13 +988,15 @@ PREFS
   cfg_targets=()
   while IFS= read -r rel; do
     cfg_targets+=("$(cygpath -w "$STAGE/$rel")")
-  done < <(cd "$DIST" && find . -name '*.dll' -printf '%P\n')
+  done < <(cd "$DIST" && find . -name '*.dll' ! -name notificationserver.dll -printf '%P\n')
   python "$(cygpath -w "$ROOT/tools/strip-cfg.py")" "${cfg_targets[@]}"     | sed 's/^/    /'
+  [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "strip-cfg.py failed" >&2; exit 1; }
   # lld-link synthesises the __imp_ pointer for a dllimport-declared symbol that
   # turns out to live in the same image, and on 32-bit ARM it synthesises it
   # without the Thumb bit -- so the indirect call through it lands in ARM state.
   # nss3.dll died at PR_CallOnce that way. See tools/fix-thumb-pointers.py.
   python "$(cygpath -w "$ROOT/tools/fix-thumb-pointers.py")" "${cfg_targets[@]}"     | sed 's/^/    /'
+  [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "fix-thumb-pointers.py failed" >&2; exit 1; }
   # clang's 32-bit ARM virtual-call thunks tail-jump through r1, the first
   # argument register, so every pointer-to-member call on a virtual function
   # arrives with its first argument destroyed. The linker map is what finds
@@ -988,12 +1027,15 @@ find "$STAGE" -name "*.pdb" -delete 2>/dev/null || true
 # held open by the antivirus, and then only marked for deletion.
 for try in 1 2 3 4 5; do
   find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe" -delete 2>/dev/null
-  [ -z "$(find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe")" ] && break
+  # The desktop toast-notification COM server (registered by the Firefox
+  # installer, never by a package) is dead weight too.
+  rm -f "$STAGE/notificationserver.dll" 2>/dev/null
+  [ -z "$(find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe")" ] && [ ! -e "$STAGE/notificationserver.dll" ] && break
   sleep 2
 done
-if [ -n "$(find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe")" ]; then
+if [ -n "$(find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe")" ] || [ -e "$STAGE/notificationserver.dll" ]; then
   echo "desktop executables left in $STAGE:" >&2
-  find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe" >&2
+  find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe" -o -name notificationserver.dll >&2
   exit 1
 fi
 echo "    staged $(find "$STAGE" -type f | wc -l) files, $(du -sm "$STAGE" | cut -f1) MB"
