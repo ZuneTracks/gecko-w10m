@@ -1,0 +1,130 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jonathan Hefner <phefner@outlook.com>
+Date: Wed, 16 Dec 2026 13:21:45 -0600
+Subject: [PATCH] W10M: NSPR links ws2_32, not wsock32
+
+wsock32 (the Winsock 1 forwarder), OpenSemaphoreA and ws2_32's __WSAFDIsSet by
+ordinal are desktop-only APIs to a Store app. ws2_32 exports the same functions
+by name; its setsockopt takes the Winsock 2 numbers for the IP options, which
+prmapopt.c now uses when _PR_LINK_WS2_32 is defined (only in the mozbuild NSPR;
+its own build still links wsock32). FD_ISSET searches the set itself, and the
+named semaphore is opened with OpenSemaphoreW.
+
+Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>
+---
+ config/external/nspr/pr/moz.build     |  4 +++-
+ nsprpub/pr/include/md/_win95.h        | 19 +++++++++++++++++++
+ nsprpub/pr/src/io/prmapopt.c          | 24 ++++++++++++++++++++++++
+ nsprpub/pr/src/md/windows/w32ipcsem.c | 13 +++++++++++++
+ 4 files changed, 59 insertions(+), 1 deletion(-)
+
+diff --git a/config/external/nspr/pr/moz.build b/config/external/nspr/pr/moz.build
+index 98332f711d..c801bdcd0a 100644
+--- a/config/external/nspr/pr/moz.build
++++ b/config/external/nspr/pr/moz.build
+@@ -78,11 +78,13 @@ elif CONFIG["OS_TARGET"] == "SunOS":
+ elif CONFIG["OS_TARGET"] == "WINNT":
+     OS_LIBS += [
+         "advapi32",
+-        "wsock32",
+         "ws2_32",
+         "mswsock",
+         "winmm",
+     ]
++    # Not wsock32, the Winsock 1 forwarder, which is a desktop-only API to a
++    # Store app; see _PR_LINK_WS2_32 in prmapopt.c.
++    DEFINES["_PR_LINK_WS2_32"] = True
+     DEFINES["XP_PC"] = True
+     DEFINES["WIN32"] = True
+     # For historical reasons we use the WIN95 NSPR target instead of
+diff --git a/nsprpub/pr/include/md/_win95.h b/nsprpub/pr/include/md/_win95.h
+index 21b1f66e47..18a4209e0b 100644
+--- a/nsprpub/pr/include/md/_win95.h
++++ b/nsprpub/pr/include/md/_win95.h
+@@ -11,6 +11,25 @@
+ #include <winsock.h>
+ #include <errno.h>
+ 
++#ifdef _PR_LINK_WS2_32
++/*
++ * winsock's FD_ISSET calls __WSAFDIsSet, which ws2_32.lib imports by
++ * ordinal -- not an API a Store app may use that way. It is only a search
++ * of the set's array.
++ */
++static __inline int _pr_fd_isset(SOCKET fd, const fd_set* set) {
++  u_int i;
++  for (i = 0; i < set->fd_count; i++) {
++    if (set->fd_array[i] == fd) {
++      return 1;
++    }
++  }
++  return 0;
++}
++#undef FD_ISSET
++#define FD_ISSET(fd, set) _pr_fd_isset((SOCKET)(fd), (set))
++#endif
++
+ /*
+  * Internal configuration macros
+  */
+diff --git a/nsprpub/pr/src/io/prmapopt.c b/nsprpub/pr/src/io/prmapopt.c
+index 9e4e90c66f..559859c793 100644
+--- a/nsprpub/pr/src/io/prmapopt.c
++++ b/nsprpub/pr/src/io/prmapopt.c
+@@ -32,6 +32,30 @@
+ 
+ #include "primpl.h"
+ 
++/*
++ * Linked against ws2_32 rather than wsock32 (see config/external/nspr/pr/
++ * moz.build): ws2_32's setsockopt() takes the Winsock 2 numbers for the IP
++ * options, which are not the ones winsock.h gives. wsock32 translated them.
++ */
++#if defined(WIN32) && defined(_PR_LINK_WS2_32)
++#undef IP_TOS
++#define IP_TOS 3
++#undef IP_TTL
++#define IP_TTL 4
++#undef IP_MULTICAST_IF
++#define IP_MULTICAST_IF 9
++#undef IP_MULTICAST_TTL
++#define IP_MULTICAST_TTL 10
++#undef IP_MULTICAST_LOOP
++#define IP_MULTICAST_LOOP 11
++#undef IP_ADD_MEMBERSHIP
++#define IP_ADD_MEMBERSHIP 12
++#undef IP_DROP_MEMBERSHIP
++#define IP_DROP_MEMBERSHIP 13
++#undef IP_DONTFRAGMENT
++#define IP_DONTFRAGMENT 14
++#endif
++
+ #if defined(LINUX) || defined(ANDROID)
+ #include <netinet/in.h>
+ #endif
+diff --git a/nsprpub/pr/src/md/windows/w32ipcsem.c b/nsprpub/pr/src/md/windows/w32ipcsem.c
+index 48758db124..64d8b95306 100644
+--- a/nsprpub/pr/src/md/windows/w32ipcsem.c
++++ b/nsprpub/pr/src/md/windows/w32ipcsem.c
+@@ -165,8 +165,21 @@ _PR_MD_OPEN_SEMAPHORE(const char* osname, PRIntn flags, PRIntn mode,
+             return NULL;
+         }
+     } else {
++#ifdef WINCE
+         sem->sem =
+             OpenSemaphore(SEMAPHORE_MODIFY_STATE | SYNCHRONIZE, FALSE, osname);
++#else
++        /* The W form: OpenSemaphoreA is a desktop-only API to a Store app. */
++        {
++            WCHAR wosname[MAX_PATH];
++            if (MultiByteToWideChar(CP_ACP, 0, osname, -1, wosname, MAX_PATH)) {
++                sem->sem = OpenSemaphoreW(SEMAPHORE_MODIFY_STATE | SYNCHRONIZE,
++                                          FALSE, wosname);
++            } else {
++                sem->sem = NULL;
++            }
++        }
++#endif
+         if (sem->sem == NULL) {
+             DWORD err = GetLastError();
+ 
