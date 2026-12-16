@@ -3,7 +3,10 @@
 Usage:
     python tools/phone.py version                # installed package of the browser
     python tools/phone.py install [APPX]         # update the app (newest appx by default)
-    python tools/phone.py logs [--dir DIR]       # gecko.log, gecko-notes.log (readable while running)
+    python tools/phone.py logs [--dir DIR] [--stop]
+                                                 # gecko.log, gecko-notes.log, gecko-boot.txt;
+                                                 # --stop stops the browser first (a running
+                                                 # one's logs answer 404)
     python tools/phone.py mem [--watch SEC] [--top N]
                                                  # memory of the browser, the phone and the GPU
     python tools/phone.py swapchain 0|1|2|clear  # how the swap chain's buffers are sized, for
@@ -15,6 +18,7 @@ developers > Device Portal shows it), before the command:
 or set GECKO_W10M_PORTAL. With two phones on USB only one gets the USB port.
 """
 import argparse
+import base64
 import glob
 import http.cookiejar
 import json
@@ -168,6 +172,17 @@ def cmd_install(a):
 
 def cmd_logs(a):
     pfn = package()["PackageFullName"]
+    if a.stop:
+        # The running browser holds its logs open and the portal answers 404
+        # for them; the phone's task manager stops an app by its package.
+        get("/api/os/info")  # for the CSRF cookie
+        name = base64.b64encode(pfn.encode()).decode()
+        try:
+            request("/api/taskmanager/app", method="DELETE", package=name,
+                    forcestop="yes").close()
+        except urllib.error.HTTPError as e:
+            print(f"stopping the browser: HTTP {e.code}")
+        time.sleep(2)
     out_dir = a.dir or os.path.join(ROOT, "work", "phone")
     os.makedirs(out_dir, exist_ok=True)
     for folder, name in LOGS:
@@ -297,6 +312,8 @@ def main():
     ip.add_argument("appx", nargs="?")
     lp = sub.add_parser("logs")
     lp.add_argument("--dir")
+    lp.add_argument("--stop", action="store_true",
+                    help="stop the browser first: its logs cannot be read while it runs")
     mp = sub.add_parser("mem")
     mp.add_argument("--watch", type=float, default=0)
     mp.add_argument("--top", type=int, default=10)

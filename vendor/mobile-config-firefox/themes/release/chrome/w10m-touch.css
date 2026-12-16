@@ -464,8 +464,19 @@
         flex-direction: column !important;
         min-width: 0 !important;
     }
+    /* The page itself never scrolls (preferences.css: root and body are
+     * height 100%, overflow hidden -- on the desktop only the pane does), so
+     * the list scrolls in its column; otherwise the rows below the screen,
+     * About UniWeb last of them, cannot be reached. */
+    :root[w10m-prefs-view="list"] #preferences-stack > hbox {
+        min-height: 0 !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
 
-    /* The list: search on top, then every category as a full-width row. */
+    /* The list: search on top, then every category as a full-width row.
+     * moz-page-nav is a sticky sidebar a screen tall with 64 px above its
+     * heading; in a column it is just the list, as tall as its rows. */
     :root[w10m-prefs-view="list"] #categories {
         order: 2;
         width: auto !important;
@@ -473,8 +484,19 @@
         margin: 0 !important;
         padding-inline: 8px !important;
         border-inline-end: none !important;
-        flex: 1 1 auto !important;
+        flex: 0 0 auto !important;
         height: auto !important;
+        position: static !important;
+        --page-nav-margin-block-start: 8px !important;
+        --page-nav-margin-inline-start: 0px !important;
+        --page-nav-gap: 8px !important;
+    }
+    :root[w10m-prefs-view] #search-container {
+        padding-top: 8px !important;
+    }
+    :root[w10m-prefs-view] #searchInput {
+        --input-text-min-height: 48px !important;
+        font-size: 1.07rem !important;
     }
     :root[w10m-prefs-view="list"] .main-content {
         order: 1;
@@ -486,7 +508,9 @@
     }
     :root[w10m-prefs-view] #categories moz-page-nav-button {
         --page-nav-button-padding: 12px 16px;
+        --icon-size: 24px;
         width: 100% !important;
+        min-height: 48px;
         font-size: 1.07rem;
     }
 
@@ -549,5 +573,46 @@
     }
     #w10m-prefs-back:active {
         background-color: var(--button-background-color-hover, rgba(128, 128, 128, 0.2));
+    }
+}
+
+/* Firefox's own pages, now laid out at the phone's width (the engine gives
+ * about: pages device-width, gecko.about.deviceWidth): controls sized for a
+ * finger as in the browser's menus -- 48 px buttons, inputs and menulists,
+ * 22 px checkboxes and radios -- in the chrome's type. The design system's
+ * size tokens drive the moz-* widgets; the XUL and HTML controls some pages
+ * still use are sized directly. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings"),
+    url-prefix("about:addons"), url-prefix("about:downloads"),
+    url-prefix("about:config"), url-prefix("about:support"),
+    url-prefix("about:logins"), url-prefix("about:protections"),
+    url-prefix("about:neterror"), url-prefix("about:certerror"),
+    url-prefix("about:httpsonlyerror"), url-prefix("about:blocked"),
+    url-prefix("about:policies"), url-prefix("about:sessionrestore"),
+    url-prefix("about:tabcrashed"), url-prefix("about:restartrequired"),
+    url-prefix("about:unloads"), url-prefix("about:profiles"),
+    url-prefix("about:about"), url-prefix("about:rights"),
+    url-prefix("about:license"), url-prefix("about:privatebrowsing") {
+    :root {
+        --button-min-height: 48px !important;
+        --button-min-height-small: 40px !important;
+        --button-size-icon: 48px !important;
+        --input-text-min-height: 48px !important;
+        --checkbox-size: 22px !important;
+        --icon-size: 20px !important;
+        font-family: "Segoe UI", sans-serif !important;
+    }
+    button, menulist, select,
+    input[type="text"], input[type="search"], input[type="password"],
+    input[type="email"], input[type="url"], input[type="number"] {
+        min-height: 48px !important;
+    }
+    checkbox, radio {
+        min-height: 48px !important;
+    }
+    .checkbox-check, .radio-check,
+    input[type="checkbox"], input[type="radio"] {
+        width: 22px !important;
+        height: 22px !important;
     }
 }

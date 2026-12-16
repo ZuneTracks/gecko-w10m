@@ -163,6 +163,19 @@ ac_add_options --disable-ctypes
 ac_add_options --disable-printing
 ac_add_options --disable-webspeech
 
+# No WebDriver (Marionette, the Remote Agent, WebDriver BiDi): nothing on a
+# phone drives the browser through them. Every user checks ENABLE_WEBDRIVER.
+ac_add_options --disable-webdriver
+
+# DevTools server only, as GeckoView builds it: the client (toolbox,
+# inspector, about:debugging) is 5 MB of browser/omni.ja that a phone screen
+# cannot use. browser/moz.configure implies "all"; an explicit value wins.
+# build-appx.sh locks devtools.policy.disabled, so no menu, shortcut or
+# context-menu entry reaches for the missing client; devtools/startup/borrowed
+# keeps the two files the rest of the browser uses from it.
+# (MOZ_DEVTOOLS=server is implied for --enable-uwp in browser/moz.configure;
+# the option can't be set from a mozconfig.)
+
 # The crash reporter is a separate GUI process that the app container cannot
 # spawn, its WER runtime-exception module is a desktop-only facility, and its
 # Rust client cannot even build (the manifest-embedding crate does not know

@@ -1162,6 +1162,21 @@ void EngineView::FollowTextInput() {
       }
       return;
     }
+    // Nor while a finger is on the glass. A field already focused -- the
+    // address bar of a new tab, or of the page the app came back to -- is
+    // still wanted when the finger comes down somewhere else, and the menu
+    // button's tap then brought the keyboard up over the menu it opened:
+    // the check that a tap opened a menu runs after the finger lifts, too
+    // late. What the tap does decides it: the check after the release
+    // (tapKeyboardCheckAt_) raises the keyboard if the field still wants it
+    // and no menu or panel came up. A tap in a field is not delayed by this:
+    // the engine focuses it on the click that follows the release.
+    if (FingerDown()) {
+      typing_ = false;
+      deferredUntilRelease_ = true;
+      return;
+    }
+    deferredUntilRelease_ = false;
     ApplyInputKind(static_cast<int32_t>(state & 0xff));
     const bool focused = sink_.Focus(FocusState::Programmatic);
     // Focus alone raises the keyboard only when the focus came from a touch,
@@ -1499,8 +1514,16 @@ void EngineView::Tick() {
   }
   const bool newField = text_state_ && wanted_ && wanted_() == 1 &&
                         (text_state_() >> 8) != lastTextSerial_;
-  if (wanted_ &&
-      (TextWanted() != typing_ || newField || forceKeyboard_) &&
+  const bool wantsText = TextWanted();
+  if (!wantsText) {
+    deferredUntilRelease_ = false;
+  }
+  // A raise held back for a finger (FollowTextInput) is not taken up again
+  // just because the engine still wants text and no keyboard is up: only a
+  // field newly focused, or the check after the tap, raises it.
+  const bool changed =
+      wantsText != typing_ && !(deferredUntilRelease_ && wantsText);
+  if (wanted_ && (changed || newField || forceKeyboard_) &&
       !textInputPending_ && !(declinedUntilTouch_ && !touched_)) {
     textInputPending_ = true;
     PostToUi([this]() {

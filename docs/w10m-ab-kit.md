@@ -125,3 +125,16 @@ at the same point of the same page in both runs, not across pages.
 | Switch | Shipped | Try | Restart / live | What it isolates | Where to read it |
 |---|---|---|---|---|---|
 | `gecko.prefs.phoneLayout` | `true` | `false` | reopen Settings | Single-column Settings: a full-width category list, and each category opened full-width with a back button. `false` brings back the desktop two-column layout. | `gecko: settings layout failed ...` appears only on errors. |
+## In-content pages and keyboard (builds 200 and later)
+
+| Switch | Shipped | Try | Restart / live | What it isolates | Where to read it |
+|---|---|---|---|---|---|
+| `gecko.about.deviceWidth` | `true` | `false` | reopen the page | about: pages laid out at the screen's width (`width=device-width, initial-scale=1`) instead of the 980 CSS px desktop fallback zoomed out to fit. `false` brings back the tiny text. | `gecko: settings geometry ...` when Settings opens. |
+| `browser.preferences.search.focusOnLoad` | `false` | `true` | reopen Settings | Settings putting the caret in "Find in Settings" as it opens, which raised the keyboard. | `view: engine asked for text input` about a second after opening Settings. |
+
+Builds 200 and later carry the DevTools server only (no client: no Inspect,
+no F12, no JSON viewer, no remote debugging from a PC) and no WebDriver or
+Marionette. From build 202 the keyboard is never raised while a finger is on
+the glass: a field that was already focused (the address bar of a new tab, or
+after resume) waits for the check after the tap, which skips it when the tap
+opened a menu or panel.

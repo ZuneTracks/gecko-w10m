@@ -565,6 +565,14 @@ pref("browser.search.visualSearch.featureGate", false);
 // setting-pane removes both the pane and its nav button, so Settings search
 // cannot find it either (preferences.js, setting-pane.mjs handleVisibility).
 pref("browser.preferences.aiControls", false);
+// The DevTools client is not built (MOZ_DEVTOOLS=server in the mozconfig).
+// The policy pref is what every entry point checks -- the context menu's
+// Inspect, the urlbar's inspector and colour-picker actions, session restore,
+// DevToolsShim -- so locked on, nothing reaches for the missing client.
+pref("devtools.policy.disabled", true, locked);
+// Settings no longer focuses its search box on load (findInPage.js): on a
+// phone that raised the keyboard over the category list every time.
+pref("browser.preferences.search.focusOnLoad", false);
 // Quarter-size shared texture-cache pages: 4 MB each instead of 16. See the
 // pref's entry in StaticPrefList.yaml.
 pref("gfx.webrender.texture-cache.small", true);

@@ -1840,16 +1840,14 @@ function gecko_note_downloads() {
 // Firefox's own pages -- about:preferences, about:addons, about:support and
 // the rest -- carry no viewport meta tag: on the desktop they never needed
 // one. With mobile viewport handling on, a page without one is laid out 980
-// pixels wide and shrunk to the screen, which here is 540 CSS pixels -- every
-// control at half size, and the settings unusable. They get the phone's own
-// width instead, which is what mobile-config-firefox's stylesheets for them
-// are written for.
+// pixels wide and shrunk to the screen (on the 1520: inner 980, screen 504,
+// visual scale 0.514) -- every control at half size. The engine now gives
+// these pages the display's width at the chrome's own scale
+// (Document::GetViewportInfo, gecko.about.deviceWidth, on by default).
 //
-// Off by default: on the phone the tag made the settings enormous -- one
-// small control could fill the screen -- so the scale the page is given with
-// it is wrong somewhere. gecko.about.viewport=true turns it back on. Either
-// way the page's viewport numbers go to the log, which is what fixing it
-// needs.
+// The tag injected here was the first attempt; it made the settings
+// enormous on the phone and stays off (gecko.about.viewport=true turns it
+// back on). Either way the page's viewport numbers go to the log.
 function gecko_about_viewport() {
     const enabled = Services.prefs.getBoolPref("gecko.about.viewport", false);
     const XHTML = "http://www.w3.org/1999/xhtml";
@@ -2008,6 +2006,26 @@ function gecko_prefs_phone_layout() {
             }, 0);
         });
         fromAddress();
+        // Where the list's boxes land, for the gap above the heading.
+        win.setTimeout(() => {
+            try {
+                const box = el => {
+                    if (!el) {
+                        return "none";
+                    }
+                    const r = el.getBoundingClientRect();
+                    return Math.round(r.top) + "+" + Math.round(r.height);
+                };
+                const heading = nav.shadowRoot &&
+                    nav.shadowRoot.querySelector(".page-nav-heading-wrapper");
+                Services.console.logStringMessage(
+                    "gecko: settings boxes (top+height, CSS px): inner " +
+                    win.innerWidth + "x" + win.innerHeight +
+                    ", search " + box(doc.getElementById("search-container")) +
+                    ", main " + box(doc.querySelector(".main-content")) +
+                    ", categories " + box(nav) + ", heading " + box(heading));
+            } catch (e) {}
+        }, 1500);
     };
     Services.obs.addObserver({
         observe(doc) {

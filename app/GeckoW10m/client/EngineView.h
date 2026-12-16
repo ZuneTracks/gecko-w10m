@@ -264,6 +264,10 @@ class EngineView {
   bool textInputPending_ = false;
   bool touched_ = false;
   bool declinedUntilTouch_ = false;
+  // A raise held back because a finger was on the glass: what the finger
+  // does decides it, so it is looked at again once the last one lifts.
+  bool deferredUntilRelease_ = false;
+  bool FingerDown() const { return !fingers_.empty() || pressed_; }
   int experimentMode_ = 0;
   bool panelWithheld_ = false;
   bool saidWaiting_ = false;

@@ -1,0 +1,173 @@
+From 07e50d463b5b4f75a27fe071c39b8d7d8b6315aa Mon Sep 17 00:00:00 2001
+From: Jonathan Hefner <phefner@outlook.com>
+Date: Wed, 16 Dec 2026 08:52:44 -0600
+Subject: [PATCH] w10m: DevTools server only, about: pages at device width,
+ Settings search no autofocus
+
+- browser/moz.configure: MOZ_DEVTOOLS=server for uwp; the startup jar entries the client normally provides are borrowed (devtools/startup/borrowed).
+- package-manifest.in: no DevTools client prefs (debugger.js) and no kit.gif under GECKO_W10M.
+- Document::GetViewportInfo: about: documents lay out at device width (gecko.about.deviceWidth).
+- findInPage.js: browser.preferences.search.focusOnLoad gates the search box focus on load.
+---
+ browser/components/preferences/findInPage.js | 16 +++++++++++++---
+ browser/installer/package-manifest.in        |  5 +++++
+ browser/moz.configure                        |  5 ++++-
+ devtools/startup/borrowed/jar.mn             | 15 +++++++++++++++
+ devtools/startup/borrowed/moz.build          |  5 +++++
+ devtools/startup/moz.build                   |  4 ++++
+ dom/base/Document.cpp                        | 19 +++++++++++++++++++
+ 7 files changed, 65 insertions(+), 4 deletions(-)
+ create mode 100644 devtools/startup/borrowed/jar.mn
+ create mode 100644 devtools/startup/borrowed/moz.build
+
+diff --git a/browser/components/preferences/findInPage.js b/browser/components/preferences/findInPage.js
+index 862ab06966..1e86dd71c2 100644
+--- a/browser/components/preferences/findInPage.js
++++ b/browser/components/preferences/findInPage.js
+@@ -77,9 +77,19 @@ var gSearchResultsPane = {
+         .getElementById("search-results-back-button")
+         .addEventListener("click", () => this.handleSearchResultsBack());
+       window.addEventListener("DOMContentLoaded", () => {
+-        this.searchInput.updateComplete.then(() => {
+-          this.searchInput.focus();
+-        });
++        // GECKO_W10M: on a phone, focusing the search box raises the
++        // on-screen keyboard over the category list every time Settings
++        // opens.
++        if (
++          Services.prefs.getBoolPref(
++            "browser.preferences.search.focusOnLoad",
++            true
++          )
++        ) {
++          this.searchInput.updateComplete.then(() => {
++            this.searchInput.focus();
++          });
++        }
+         // Initialize other panes in an idle callback.
+         window.requestIdleCallback(() => this.initializeCategories());
+       });
+diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index d6c0e47260..c549bebdb3 100644
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -256,7 +256,10 @@
+ ; DevTools
+ @RESPATH@/browser/chrome/devtools@JAREXT@
+ @RESPATH@/browser/chrome/devtools.manifest
++#ifndef GECKO_W10M
++; DevTools server only (browser/moz.configure): no client, no debugger prefs.
+ @RESPATH@/browser/@PREF_DIR@/debugger.js
++#endif
+ 
+ ; PdfJs
+ @RESPATH@/chrome/pdfjs.manifest
+@@ -275,8 +278,10 @@
+ 
+ ; shell assets
+ #ifdef XP_WIN
++#ifndef GECKO_W10M
+ @RESPATH@/browser/components/shell/assets/kit.gif
+ #endif
++#endif
+ 
+ ; [Default Preferences]
+ ; All the pref files must be part of base to prevent migration bugs
+diff --git a/browser/moz.configure b/browser/moz.configure
+index 3ea3d88b93..a68fa15420 100644
+--- a/browser/moz.configure
++++ b/browser/moz.configure
+@@ -14,7 +14,10 @@ imply_option("MOZ_PROFILE_MIGRATOR", True)
+ imply_option("MOZ_APP_VENDOR", "Mozilla")
+ imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
+ # Include the DevTools client, not just the server (which is the default)
+-imply_option("MOZ_DEVTOOLS", "all")
++imply_option("MOZ_DEVTOOLS", "all", when=depends(uwp)(lambda u: not u))
++# Windows 10 Mobile: the toolbox can't be used on the phone, so ship only the
++# server (saves about 3.4 MB of omni.ja).
++imply_option("MOZ_DEVTOOLS", "server", when=uwp)
+ imply_option("BROWSER_CHROME_URL", "chrome://browser/content/browser.xhtml")
+ 
+ 
+diff --git a/devtools/startup/borrowed/jar.mn b/devtools/startup/borrowed/jar.mn
+new file mode 100644
+index 0000000000..da616ca6cc
+--- /dev/null
++++ b/devtools/startup/borrowed/jar.mn
+@@ -0,0 +1,15 @@
++#filter substitution
++# This Source Code Form is subject to the terms of the Mozilla Public
++# License, v. 2.0. If a copy of the MPL was not distributed with this
++# file, You can obtain one at http://mozilla.org/MPL/2.0/.
++
++# Files the rest of the browser borrows from the DevTools client, packaged on
++# their own when only the server is built (MOZ_DEVTOOLS=server): the toolkit
++# colour picker's strings and the globe icon of Settings' proxy group.
++
++[localization] @AB_CD@.jar:
++    devtools/client/inspector.ftl  (../../client/locales/en-US/inspector.ftl)
++
++devtools.jar:
++%   skin devtools classic/1.0 %skin/
++    skin/images/globe.svg  (../../client/themes/images/globe.svg)
+\ No newline at end of file
+diff --git a/devtools/startup/borrowed/moz.build b/devtools/startup/borrowed/moz.build
+new file mode 100644
+index 0000000000..306af6e8ff
+--- /dev/null
++++ b/devtools/startup/borrowed/moz.build
+@@ -0,0 +1,5 @@
++# This Source Code Form is subject to the terms of the Mozilla Public
++# License, v. 2.0. If a copy of the MPL was not distributed with this
++# file, You can obtain one at http://mozilla.org/MPL/2.0/.
++
++JAR_MANIFESTS += ["jar.mn"]
+\ No newline at end of file
+diff --git a/devtools/startup/moz.build b/devtools/startup/moz.build
+index 824c98da4a..1766a51aeb 100644
+--- a/devtools/startup/moz.build
++++ b/devtools/startup/moz.build
+@@ -15,6 +15,10 @@ if CONFIG["MOZ_DEVTOOLS"] == "all":
+     DIRS += [
+         "locales",
+     ]
++else:
++    DIRS += [
++        "borrowed",
++    ]
+ 
+ XPCOM_MANIFESTS += [
+     "components.conf",
+diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
+index a7267b1d45..e61f528778 100644
+--- a/dom/base/Document.cpp
++++ b/dom/base/Document.cpp
+@@ -11483,6 +11483,25 @@ nsViewportInfo Document::GetViewportInfo(const ScreenIntSize& aDisplaySize) {
+                                 nsViewportInfo::ZoomFlag::AllowZoom,
+                                 nsViewportInfo::ZoomBehaviour::Mobile);
+         }
++
++#ifdef GECKO_W10M
++        // The browser's own pages (about:preferences, about:addons, error
++        // pages and the rest) carry no viewport tag: on the desktop they
++        // never needed one. Without one a phone lays them out 980 CSS pixels
++        // wide and shrinks them to fit, every control at half the size of
++        // the browser's own. They get the display's width at the widget's
++        // own scale, as the chrome has. A page that sets a tag keeps it;
++        // gecko.about.deviceWidth=false brings the desktop width back.
++        if (nsIURI* uri = GetDocumentURI();
++            uri && uri->SchemeIs("about") && !NS_IsAboutBlank(uri) &&
++            !NS_IsAboutSrcdoc(uri) &&
++            Preferences::GetBool("gecko.about.deviceWidth", true)) {
++          mViewportType = DisplayWidthHeight;
++          return nsViewportInfo(aDisplaySize, defaultScale,
++                                nsViewportInfo::ZoomFlag::AllowZoom,
++                                nsViewportInfo::ZoomBehaviour::Mobile);
++        }
++#endif
+       }
+ 
+       ViewportMetaData metaData = GetViewportMetaData();
+-- 
+2.56.1.windows.1
+
