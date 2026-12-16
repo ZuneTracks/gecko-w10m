@@ -796,6 +796,12 @@ pref("urlclassifier.trackingTable", "");
 // gecko.etp.lists = false leaves everything above as it is.
 pref("gecko.etp.lists", true);
 
+// Location comes from the Windows location service (geo.provider.use_winrt).
+// Gecko's fallback is Google's network geolocation service, which this build
+// has no API key for: it could only fail, after sending the request. No URL,
+// no fallback request (PRIVACY.md says so).
+pref("geo.provider.network.url", "");
+
 // Script bytecode cache: saved on a script's second load rather than its
 // fourth (autoconfig, gecko_bytecode_cache). -2 is off, 0 upstream.
 pref("gecko.bytecode.strategy", 1);

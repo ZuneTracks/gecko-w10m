@@ -109,6 +109,11 @@ bash tools/export-patches-w10m.sh
 `mozconfig/mozconfig.arm-uwp` are the SpiderMonkey-only bring-up from before the whole
 browser built; they are kept for reference and are not part of the build above.
 
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md): what UniWeb stores, and every connection it makes besides the
+sites you visit.
+
 ## License
 
 Shell code: GPL-3.0. `patches/` and the engine branch (Gecko modifications): MPL-2.0.
