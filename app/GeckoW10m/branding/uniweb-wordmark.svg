@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 99">
+  <!-- The name, in the phone's own type (Segoe UI), in whatever colour the
+       page asks for (context-fill). Same box as the wordmark it replaces. -->
+  <text x="0" y="78" textLength="372" lengthAdjust="spacingAndGlyphs"
+        font-family="Segoe UI, Segoe WP, sans-serif" font-size="96"
+        font-weight="600" fill="context-fill">UniWeb</text>
+</svg>

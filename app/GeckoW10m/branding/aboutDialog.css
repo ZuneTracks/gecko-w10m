@@ -1,0 +1,23 @@
+/* UniWeb: the About dialog in Metro colours instead of Firefox's purple. */
+
+@media not ((prefers-contrast) and (prefers-color-scheme: light)) {
+  #aboutDialogContainer {
+    background-color: #1f1f1f;
+    color: #fff;
+    color-scheme: dark;
+  }
+
+  #bottomBox {
+    background-color: #000;
+  }
+}
+
+#rightBox {
+  background-size: auto 44px;
+  margin-inline: 30px;
+  padding-top: 64px;
+}
+
+#bottomBox {
+  padding: 15px 10px;
+}
