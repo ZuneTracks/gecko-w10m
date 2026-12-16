@@ -88,6 +88,7 @@
     <ClCompile Include="client\ClipboardBridge.cpp" />
     <ClCompile Include="client\FileBridge.cpp" />
     <ClCompile Include="client\SearchEngines.cpp" />
+    <ClCompile Include="client\StoreBridge.cpp" />
     <ClCompile Include="client\TabManager.cpp" />
     <ClCompile Include="engine\OverlayProbe.cpp" />
     <ClCompile Include="engine\GeckoEngine.cpp" />

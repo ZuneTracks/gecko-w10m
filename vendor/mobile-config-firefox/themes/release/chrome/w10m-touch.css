@@ -424,9 +424,14 @@
  *   (telemetry and studies are off in the default prefs),
  * - "Get help" / "Share ideas" (support.mozilla.org, connect.mozilla.org)
  *   in About, and the same support link at the bottom of the list,
- * - "More from Mozilla" (also off by browser.preferences.moreFromMozilla).
+ * - "More from Mozilla" (also off by browser.preferences.moreFromMozilla),
+ * - "Default browser" in General, Home and Account and sync.
  * Groups are light-DOM <setting-group groupid="..."> elements. */
 @-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+    /* Windows 10 Mobile has no default-browser setting: links open in Edge. */
+    setting-group[groupid="defaultBrowser"],
+    setting-group[groupid="defaultBrowserSync"],
+    setting-group[groupid="defaultBrowserHome"],
     setting-group[groupid="accountDisabled"],
     setting-group[groupid="referrals"],
     setting-group[groupid="dataCollection"],

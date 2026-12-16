@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "client/FileBridge.h"
+#include "client/StoreBridge.h"
 #include "client/Log.h"
 
 namespace gecko_w10m::client {
@@ -263,6 +264,9 @@ void Handle(std::string json) {
     } else if (op.rfind(L"file.", 0) == 0) {
       // Not DRM, but the same channel: client/FileBridge.cpp.
       OnFileMessage(id, op, msg, &Send);
+    } else if (op.rfind(L"store.", 0) == 0) {
+      // In-app purchases: client/StoreBridge.cpp.
+      OnStoreMessage(id, op, msg, &Send);
     } else {
       Send(Failure(id, L"unknown op " + op));
     }

@@ -17,6 +17,7 @@
 #include "client/DrmBridge.h"
 #include "client/FileBridge.h"
 #include "client/Log.h"
+#include "client/StoreBridge.h"
 #include "engine/CrashProbe.h"
 #include "engine/OverlayProbe.h"
 #include <winrt/Windows.Foundation.Metadata.h>
@@ -768,6 +769,8 @@ bool EngineView::Resolve() {
     InstallCaptureConsent(xul, gUiDispatcher);
     // The phone's clipboard (client/ClipboardBridge.cpp).
     InstallClipboardBridge(xul, gUiDispatcher);
+    // Store in-app purchases (client/StoreBridge.cpp).
+    InstallStoreBridge(gUiDispatcher);
   }
   if (!set_video_layer_ && video_panel_) {
     set_video_layer_ = reinterpret_cast<SetVideoLayerSinkFn>(
@@ -1478,7 +1481,12 @@ void EngineView::Tick() {
     // the keyboard comes up now. The pause lets a tap elsewhere blur the field
     // first, so it does not flash up for a tap that moved the focus away.
     tapKeyboardCheckAt_ = 0;
-    if (wanted_ && wanted_() == 1) {
+    // Not while a menu or panel is up: the tap opened it (the app menu, with
+    // the address bar still focused behind it), and nobody is about to type.
+    // A tap that really lands in the focused field is the engine's own
+    // serial bump, which newField below still follows.
+    const bool overlay = overlay_ && overlay_() == 1;
+    if (!overlay && wanted_ && wanted_() == 1) {
       bool visible = false;
       try {
         visible = InputPane::GetForCurrentView().Visible();

@@ -1847,6 +1847,53 @@ function gecko_watch_fullscreen() {
     }, "domwindowopened");
 }
 
+// A panel opened from the toolbar (the app menu, downloads, the tab list) takes
+// the focus off the address bar. Firefox leaves the address bar focused behind
+// the panel, and on a phone a focused field means a keyboard: the shell kept
+// raising it for a tap on the menu button. The address bar's own popups (its
+// context menu, the search switcher) leave it alone, as they act on it.
+function gecko_blur_urlbar_for_panels() {
+    function watch(win) {
+        const doc = win.document;
+        if (doc.location.href !== "chrome://browser/content/browser.xhtml") {
+            return;
+        }
+        win.addEventListener("popupshowing", ev => {
+            const popup = ev.target;
+            if (!popup || popup.localName !== "panel") {
+                return;
+            }
+            const urlbar = win.gURLBar;
+            if (!urlbar || !urlbar.focused) {
+                return;
+            }
+            const from = popup.anchorNode || popup.triggerNode;
+            if (from && from.closest && from.closest("#urlbar, #urlbar-container")) {
+                return;
+            }
+            try {
+                urlbar.blur();
+            } catch (e) {}
+        }, true);
+    }
+    Services.obs.addObserver({
+        observe(subject, topic) {
+            if (topic !== "domwindowopened") {
+                return;
+            }
+            const win = subject;
+            win.addEventListener("load", () => {
+                try {
+                    watch(win);
+                } catch (e) {
+                    Services.console.logStringMessage(
+                        "gecko: urlbar panel watch failed: " + e);
+                }
+            }, { once: true });
+        }
+    }, "domwindowopened");
+}
+
 // What the network did for the pages, in a few lines a page, so a log says
 // whether a page that never came was the network's doing or the browser's
 // -- with no verbose logging, which writes thousands of lines and slows the
@@ -2195,6 +2242,7 @@ try {
     gecko_watch_memory();
     gecko_watch_app_state();
     gecko_watch_fullscreen();
+gecko_blur_urlbar_for_panels();
     gecko_back_button();
     gecko_note_network();
     gecko_h264ify();

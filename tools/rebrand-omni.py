@@ -13,6 +13,7 @@ the few branding entries in the built archives:
                    chrome/browser/skin/.../window-firefox.svg   window icon
                    defaults/preferences/firefox-branding.js  no nightly.mozilla.org
                    .../preferences/preferences.ftl  the port's "About" line
+                   .../preferences/config/about-firefox.mjs  maintainer row
   omni.ja          localization/en-US/toolkit/branding/brandings.ftl
                    Firefox Home / Suggest / View / Labs -> UniWeb ...
 
@@ -92,14 +93,101 @@ PORT_DESCRIPTION = (
     "    .description = { -brand-short-name } runs Gecko, Mozilla's open-source "
     "browser engine, on Windows 10 Mobile.")
 
+ABOUT_MJS = "chrome/browser/content/browser/preferences/config/about-firefox.mjs"
+MAINTAINER_URL = "https://github.com/ZuneTracks/gecko-w10m"
+BLUESKY_URL = "https://bsky.app/profile/ndtech.dev"
+
+PORT_FTL_EDITS = {
+    "gecko-default-browser": (
+        "gecko-port-maintainer =\n"
+        "    .label = Improved and maintained by ZuneTracks\n"
+        "    .description = { -brand-short-name } is forked from Computershik's "
+        "gecko-w10m project.\n"),
+    "gecko-port-author": (
+        "gecko-port-author =\n"
+        "    .label = Original port by Computershik\n"
+        "    .description = Porting, building and debugging on the device.\n"),
+    "gecko-port-4pda": (
+        "gecko-port-bluesky =\n"
+        "    .label = ZuneTracks on Bluesky\n"),
+    "gecko-port-donate": (
+        "gecko-port-support =\n"
+        "    .label = Support { -brand-short-name }\n"
+        "    .description = Support development with an in-app purchase from "
+        "the Microsoft Store.\n"),
+}
+
+
+def replace_ftl_message(text, key, body, name):
+    text, n = re.subn(rf"^{re.escape(key)} =\n(?:    .*\n)*", lambda m: body, text, flags=re.M)
+    if n != 1:
+        sys.exit(f"rebrand-omni: {key} not found in {name}")
+    return text
+
+
+def mjs_item(text, setting_id, name):
+    """The `{ id: ..., ... },` block of one item in the port's box group."""
+    m = re.search(rf'^          \{{\n            id: "{setting_id}",\n(?: {{12}}.*\n)*?          \}},\n',
+                  text, flags=re.M)
+    if not m:
+        sys.exit(f"rebrand-omni: item {setting_id} not found in {name}")
+    return m
+
+
+def sub_once(text, old, new, name):
+    if text.count(old) != 1:
+        sys.exit(f"rebrand-omni: {old!r} not found once in {name}")
+    return text.replace(old, new)
+
+
+def rewrite_about_mjs(text, name):
+    # Windows 10 Mobile has no default-browser setting, so the port's "Make
+    # this the default browser" row (ms-settings:defaultapps) becomes the
+    # maintainer's, followed by the maintainer's Bluesky (was 4pda).
+    blue = mjs_item(text, "geckoPort4pda", name).group(0)
+    text = text.replace(blue, "")
+    blue = blue.replace('l10nId: "gecko-port-4pda"', 'l10nId: "gecko-port-bluesky"')
+    blue = re.sub(r'href: "[^"]*"', f'href: "{BLUESKY_URL}"', blue)
+    maint = mjs_item(text, "geckoDefaultBrowser", name).group(0)
+    new_maint = maint.replace('l10nId: "gecko-default-browser"', 'l10nId: "gecko-port-maintainer"')
+    new_maint = new_maint.replace('href: "ms-settings:defaultapps"', f'href: "{MAINTAINER_URL}"')
+    if new_maint.count(MAINTAINER_URL) != 1 or "gecko-port-maintainer" not in new_maint:
+        sys.exit(f"rebrand-omni: unexpected geckoDefaultBrowser item in {name}")
+    text = text.replace(maint, new_maint + blue)
+    # No Telegram channel, and no CIS-only donations.
+    for gone in ("geckoPortTelegram", "geckoPortDonateAbroad"):
+        text = text.replace(mjs_item(text, gone, name).group(0), "")
+    # Donations become a Microsoft Store in-app purchase, which the shell
+    # runs (client/StoreBridge.cpp) when asked over the bridge.
+    donate = mjs_item(text, "geckoPortDonate", name).group(0)
+    support = ('          {\n'
+               '            id: "geckoPortDonate",\n'
+               '            l10nId: "gecko-port-support",\n'
+               '            control: "moz-box-button",\n'
+               '          },\n')
+    text = text.replace(donate, support)
+    text = sub_once(
+        text, 'Preferences.addSetting({ id: "geckoPortDonate" });',
+        'Preferences.addSetting({\n'
+        '  id: "geckoPortDonate",\n'
+        '  onUserClick: () =>\n'
+        '    Services.obs.notifyObservers(null, "gecko-w10m-bridge",\n'
+        '      JSON.stringify({ id: 0, op: "store.support" })),\n'
+        '});', name)
+    return text
+
 
 def browser_rewrite(name, data):
+    if name == ABOUT_MJS:
+        return rewrite_about_mjs(data.decode("utf-8"), name).encode("utf-8")
     if name == "localization/en-US/browser/preferences/preferences.ftl":
         text = data.decode("utf-8")
         text, n = re.subn(r"^(gecko-port-heading =\n    \.label = .*\n)    \.description = .*$",
                           lambda m: m.group(1) + PORT_DESCRIPTION, text, flags=re.M)
         if n != 1:
             sys.exit(f"rebrand-omni: gecko-port-heading not found in {name}")
+        for key, body in PORT_FTL_EDITS.items():
+            text = replace_ftl_message(text, key, body, name)
         return text.encode("utf-8")
     if name != "defaults/preferences/firefox-branding.js":
         return None
@@ -148,7 +236,7 @@ def main():
     stage = sys.argv[1]
     browser = browser_replacements()
     rewrite(os.path.join(stage, "browser", "omni.ja"), browser, browser_rewrite,
-            expected=["defaults/preferences/firefox-branding.js",
+            expected=["defaults/preferences/firefox-branding.js", ABOUT_MJS,
                       "localization/en-US/browser/preferences/preferences.ftl"])
     print(f"browser/omni.ja: {len(browser)} branding entries replaced")
     rewrite(os.path.join(stage, "omni.ja"), {}, toolkit_rewrite,
