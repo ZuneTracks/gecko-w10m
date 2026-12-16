@@ -110,8 +110,21 @@ ac_add_options --disable-debug
 ac_add_options --disable-debug-symbols
 ac_add_options --enable-release
 # Cross-language LTO can't consume the build-std rlibs (built without embedded
-# bitcode); disable LTO for this bring-up.
-ac_add_options --disable-lto
+# bitcode), so LTO is off by default. GECKO_W10M_LTO=thin builds the C++ side
+# with ThinLTO (lld-link) and leaves Rust as ordinary object code: a
+# performance experiment, built into its own objdir (GECKO_W10M_OBJ).
+# Blocked with stock LLVM 22: lld-link generates LTO code with the PIC
+# relocation model on every machine but x86, and LLVM's ARM COFF writer
+# cannot encode those fixups ("Cannot represent this expression" when the
+# first DLL links). It needs an lld that uses the static model for ARM.
+if [ -n "$GECKO_W10M_LTO" ]; then
+  ac_add_options --enable-lto="$GECKO_W10M_LTO"
+  # llvm-lib cannot archive thumbv7 bitcode; tools/lto/llvm-lib-lto.py
+  # does it with llvm-ar.
+  export AR="$(cygpath -m "$GECKO_W10M_ROOT")/tools/lto/llvm-lib-lto.cmd"
+else
+  ac_add_options --disable-lto
+fi
 
 # ---- Toolchain (paths exported by tools/env.sh) ------------------------------
 # CC / CXX must be clang-cl targeting thumbv7 (the Mozilla clang toolchain from

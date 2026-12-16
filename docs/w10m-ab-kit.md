@@ -118,7 +118,7 @@ at the same point of the same page in both runs, not across pages.
 | `gecko.etp.strict` | `true` | `false` (with a new profile, or with `gecko.etp.strict.migrated` reset) | once per profile | Strict blocking picked once, as if chosen in Settings. A later choice in Settings stands. | The `category` at the end of the tracking-protection line. |
 | `gecko.bytecode.strategy` | `1` (saved on the second load) | `0` (upstream, fourth load), `-2` (cache off) | restart | Compiled script kept in the disk cache. Compare the second visit to a heavy site. | `gecko: bytecode cache ...` at startup; about:cache, disk entries with alt-data. |
 | `gecko.jsbench.note` | `true` | `false` | restart | The short JS speed check logged after startup, which also confirms Baseline and Ion are running. Turn it off once you have numbers. | `gecko: js speed ...`; `probe jit ...`. |
-| ThinLTO | off in 199 | the LTO A/B package | reinstall | C++-only ThinLTO for xul.dll (Rust and cross-language LTO stay off). Build-time switch: `GECKO_W10M_LTO=thin`. | Speedometer 2.1 and TikTok cold and warm load, against the same build without LTO. |
+| ThinLTO | off | -- | rebuild | C++-only ThinLTO (`GECKO_W10M_LTO=thin`). Does not link with stock LLVM 22: lld-link uses the PIC relocation model for ARM LTO code, which the ARM COFF writer cannot encode. No package to compare. | -- |
 
 ## Settings layout (builds 199 and later)
 
