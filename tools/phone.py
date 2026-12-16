@@ -38,6 +38,7 @@ APPX_DIR = os.path.join(ROOT, "app", "GeckoW10m", "AppPackages")
 LOGS = [
     ("\\LocalState", "gecko.log"),
     ("\\LocalState\\profile", "gecko-notes.log"),
+    ("\\LocalState\\profile", "delay-load-used.log"),
     ("\\LocalState", "gecko-boot.txt"),
 ]
 
