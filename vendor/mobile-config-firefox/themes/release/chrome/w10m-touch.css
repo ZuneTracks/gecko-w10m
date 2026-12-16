@@ -103,6 +103,14 @@
             padding: 0 !important;
         }
 
+        /* Home sits at the right end of the bar, before the menu, where the
+         * add-ons button was (mobile-config-autoconfig.js moves it there,
+         * and turns the add-ons button off). mobile-config's urlbar.css,
+         * shared and release, hides it on phones. */
+        #nav-bar #home-button {
+            display: flex !important;
+        }
+
         #TabsToolbar .toolbarbutton-1 > .toolbarbutton-icon,
         #nav-bar .toolbarbutton-1 > .toolbarbutton-icon,
         #TabsToolbar .toolbarbutton-1 > .toolbarbutton-badge-stack,

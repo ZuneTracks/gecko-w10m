@@ -123,6 +123,45 @@ function gecko_fix_homepage() {
     }
 }
 
+// Port: Home goes at the right end of the bar, just before the menu, in the
+// place the add-ons button had, which is turned off (boot.sys.mjs; add-ons
+// stay in the menu, and an add-on's own pinned button still shows). Firefox's
+// defaults put Home after Reload, and every profile has already saved its
+// layout, so this moves the button once in the saved layout rather than
+// changing a default. After that the user's own layout is left alone.
+function gecko_home_button() {
+    const MARKER = "gecko.toolbar.home.migrated";
+    if (Services.prefs.getBoolPref(MARKER, false)) {
+        return;
+    }
+    const obs = {
+        observe(win) {
+            Services.obs.removeObserver(obs, "browser-delayed-startup-finished");
+            // log() is closed by now: the autoconfig's file is shut when the
+            // script finishes, long before the first window.
+            const note = s => Services.console.logStringMessage("gecko: " + s);
+            try {
+                const { CustomizableUI } = ChromeUtils.importESModule(
+                    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs");
+                const area = CustomizableUI.AREA_NAVBAR;
+                const ext = CustomizableUI.getPlacementOfWidget("unified-extensions-button");
+                const at = ext && ext.area === area ? ext.position : undefined;
+                CustomizableUI.addWidgetToArea("home-button", area, at);
+                const pref = "extensions.unifiedExtensions.button.always_visible";
+                if (Services.prefs.prefHasUserValue(pref)) {
+                    Services.prefs.clearUserPref(pref);
+                }
+                Services.prefs.setBoolPref(MARKER, true);
+                note("home button put before the add-ons button: " +
+                     CustomizableUI.getWidgetIdsInArea(area).join(","));
+            } catch (e) {
+                note("home button migration failed: " + e);
+            }
+        },
+    };
+    Services.obs.addObserver(obs, "browser-delayed-startup-finished");
+}
+
 // Port: a phone has no default browser to set, so Firefox must never ask. The
 // startup dialog ("Make Nightly your default browser?") comes from
 // BrowserGlue -> DefaultBrowserCheck.willCheckDefaultBrowser, which prompts
@@ -2526,6 +2565,7 @@ function gecko_back_button() {
 try {
     gecko_note_phases();
     gecko_fix_homepage();
+    gecko_home_button();
     gecko_low_memory_prefs();
     gecko_gc_economy();
     gecko_tracking_protection();
