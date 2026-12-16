@@ -629,10 +629,11 @@ void MainPage::BuildUi() {
 
   // --- Content host (engine SwapChainPanel would attach here) ---
   contentHost_ = Border();
-  // With verbose logs on, what lies under the browser's panel is magenta: a
-  // pixel the browser leaves see-through shows it, so specks over a page
-  // that are magenta are transparent pixels, and white ones are drawn.
-  contentHost_.Background(Brush(client::Log::Verbose()
+  // With gecko.debug.magenta_backdrop on, what lies under the browser's panel
+  // is magenta: a pixel the browser leaves see-through shows it, so specks
+  // over a page that are magenta are transparent pixels, and white ones are
+  // drawn.
+  contentHost_.Background(Brush(client::Log::MagentaBackdrop()
                                     ? ColorHelper::FromArgb(255, 255, 0, 255)
                                     : ContentBg()));
   statusText_ = TextBlock();

@@ -30,20 +30,22 @@ int g_capacityMode = kDefaultCapacityMode;
 // Gecko writes a pref the user changed as
 //   user_pref("gecko.debug.verbose_logs", true);
 // and drops the line again when it goes back to its default, false.
-bool ReadVerbosePref(const std::wstring& localState) {
+bool ReadBoolPref(const std::wstring& localState, const char* quotedName) {
   const std::wstring prefs = localState + L"profile\\prefs.js";
   FILE* f = _wfopen(prefs.c_str(), L"rb");
   if (!f) return false;
-  bool verbose = false;
+  bool value = false;
   char line[512];
   while (fgets(line, sizeof(line), f)) {
-    if (strstr(line, "\"gecko.debug.verbose_logs\"")) {
-      verbose = strstr(line, "true") != nullptr;
+    if (strstr(line, quotedName)) {
+      value = strstr(line, "true") != nullptr;
     }
   }
   fclose(f);
-  return verbose;
+  return value;
 }
+
+bool g_magenta = false;
 
 // What the swap chain's capacity is used as (Log.h), and in *source where
 // that was said.
@@ -184,6 +186,8 @@ void Log::Mirror() {
 
 bool Log::Verbose() { return g_verbose; }
 
+bool Log::MagentaBackdrop() { return g_magenta; }
+
 int Log::SwapChainCapacityMode() { return g_capacityMode; }
 
 void Log::Init(std::wstring_view localStatePath) {
@@ -192,7 +196,8 @@ void Log::Init(std::wstring_view localStatePath) {
 
   g_path.assign(localStatePath);
   if (!g_path.empty() && g_path.back() != L'\\') g_path += L'\\';
-  g_verbose = ReadVerbosePref(g_path);
+  g_verbose = ReadBoolPref(g_path, "\"gecko.debug.verbose_logs\"");
+  g_magenta = ReadBoolPref(g_path, "\"gecko.debug.magenta_backdrop\"");
   const wchar_t* capacitySource = L"";
   g_capacityMode = ReadSwapChainCapacity(g_path, &capacitySource);
   // For the engine bootstrap, which does not link this file: it decides from

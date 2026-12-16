@@ -63,6 +63,12 @@ class Log {
   // default: the browser then writes what a crash needs and little else.
   static bool Verbose();
 
+  // gecko.debug.magenta_backdrop, read the same way: whether what lies under
+  // the browser's panel is magenta, so see-through pixels show. Its own pref
+  // since build 203: with verbose logs alone, every gap before Gecko redraws
+  // (launch, the keyboard closing) flashed pink.
+  static bool MagentaBackdrop();
+
   // What ANGLE is to do with the window's size, which EngineView hands it as
   // the capacity of the swap chain (angle_uwp_set_panel_capacity):
   //   0  buffers the size of the room, made again each time it changes
