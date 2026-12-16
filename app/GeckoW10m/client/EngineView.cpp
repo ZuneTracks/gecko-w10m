@@ -1500,7 +1500,16 @@ void EngineView::Tick() {
     // the address bar still focused behind it), and nobody is about to type.
     // A tap that really lands in the focused field is the engine's own
     // serial bump, which newField below still follows.
-    const bool overlay = overlay_ && overlay_() == 1;
+    // Nor when one was up at any moment of the tap: the second press of the
+    // menu button closes the menu, and by the check it is gone, leaving the
+    // address bar focused and wanted -- which raised the keyboard (build 203).
+    const bool overlay =
+        overlayDuringTap_ || (overlay_ && overlay_() == 1);
+    if (overlayDuringTap_ && Log::Verbose()) {
+      Log::Write(L"view: a menu or panel was up during the tap -- not "
+                 L"raising the keyboard for the field behind it");
+    }
+    overlayDuringTap_ = false;
     if (!overlay && wanted_ && wanted_() == 1) {
       bool visible = false;
       try {
@@ -1653,6 +1662,14 @@ void EngineView::OnPressed(uint32_t id,
                    L" down while the shell holds" + held);
       }
       fingers_.push_back({id, x, y, x, y, ::GetTickCount64()});
+    }
+    // A menu or panel up as the finger comes down: this tap closes it (or
+    // picks from it), and the after-tap check must not take it for a tap
+    // in the field still focused behind it.
+    if (fingers_.size() == 1) {
+      overlayDuringTap_ = overlay_ && overlay_() == 1;
+    } else if (overlay_ && overlay_() == 1) {
+      overlayDuringTap_ = true;
     }
     touch_(static_cast<int32_t>(id), 0, x, y);
     return;

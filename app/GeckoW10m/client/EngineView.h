@@ -293,6 +293,9 @@ class EngineView {
   int32_t sinkKind_ = -1;
   unsigned long long tapKeyboardCheckAt_ = 0;
   bool forceKeyboard_ = false;
+  // A menu or panel was up at some moment between touch-down and the
+  // after-tap check (tapKeyboardCheckAt_).
+  bool overlayDuringTap_ = false;
   void ApplyInputKind(int32_t kind);
   bool clearing_ = false;  // emptying the sink, so ignore its own change
   // Word Flow: the sink keeps the text around the caret so the keyboard can

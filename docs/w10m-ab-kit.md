@@ -138,3 +138,14 @@ Marionette. From build 202 the keyboard is never raised while a finger is on
 the glass: a field that was already focused (the address bar of a new tab, or
 after resume) waits for the check after the tap, which skips it when the tap
 opened a menu or panel.
+
+## Build 204: hamburger keyboard, Settings search box
+
+- The after-tap keyboard check (EngineView, tapKeyboardCheckAt_) now also skips
+  when a menu or panel was up at touch-down (overlayDuringTap_). The tap that
+  closed the app menu left the address bar focused, and 300 ms later the check
+  raised the keyboard. Log line: "view: a menu or panel was up during the tap".
+- Settings list view: .main-content is no longer a scroll container
+  (overflow visible, height to content). It was 30 px tall around the 64 px
+  search box and clipped it. "gecko: settings boxes" now logs the input too;
+  expect main >= search.

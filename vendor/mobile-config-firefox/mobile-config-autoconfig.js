@@ -2022,6 +2022,7 @@ function gecko_prefs_phone_layout() {
                     "gecko: settings boxes (top+height, CSS px): inner " +
                     win.innerWidth + "x" + win.innerHeight +
                     ", search " + box(doc.getElementById("search-container")) +
+                    ", input " + box(doc.getElementById("searchInput")) +
                     ", main " + box(doc.querySelector(".main-content")) +
                     ", categories " + box(nav) + ", heading " + box(heading));
             } catch (e) {}

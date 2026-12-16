@@ -500,7 +500,19 @@
     }
     :root[w10m-prefs-view="list"] .main-content {
         order: 1;
-        flex: 0 0 auto !important;
+        flex: none !important;
+        /* On the desktop it is the page's scroller (overflow: auto); here
+         * the column scrolls, and as a scroll container it came out 30 px
+         * tall around the 64 px search box and cut it off (build 203). */
+        overflow: visible !important;
+        height: auto !important;
+        min-height: max-content !important;
+        padding-bottom: 4px !important;
+    }
+    :root[w10m-prefs-view="list"] #search-container {
+        position: static !important;
+        margin-inline-start: 0 !important;
+        width: 100% !important;
     }
     :root[w10m-prefs-view="list"] #mainPrefPane,
     :root[w10m-prefs-view="list"] #w10m-prefs-back {
@@ -522,6 +534,8 @@
         width: 100% !important;
         min-width: 0 !important;
         padding-inline: 8px !important;
+    }
+    :root[w10m-prefs-view="pane"] .main-content {
         overflow-x: hidden !important;
     }
     :root[w10m-prefs-view] .pane-container,
