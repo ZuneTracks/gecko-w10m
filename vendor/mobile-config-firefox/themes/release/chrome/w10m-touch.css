@@ -130,15 +130,24 @@
 
         /* The open tab takes up to half the strip, not all of it; more tabs
          * share it and shrink (to Firefox's 76px each, then they scroll).
+         * Set on the tab itself: mobile-config's own tabmenu.css (shared and
+         * release, separate user sheets that cascade after this one) sets
+         * --tab-min-width-pref to the whole strip, and Firefox's min-width
+         * built from it beat the max-width.
          * The new-tab button stays at the right with the tab counter: with
          * the tabs no longer overflowing, Firefox would put its own new-tab
          * button right after the last tab instead. */
         @media -moz-pref("mcf.tabs.showFocusedTabOnly.enabled") {
-            #tabbrowser-tabs,
-            :root[privatebrowsingmode="temporary"] #tabbrowser-tabs {
+            #navigator-toolbox #tabbrowser-tabs,
+            :root[privatebrowsingmode="temporary"] #navigator-toolbox #tabbrowser-tabs {
                 --tab-min-width: 76px !important;
                 --tab-min-width-pref: 76px !important;
                 --tab-max-width: 50vw !important;
+            }
+
+            #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned])[fadein] {
+                min-width: 76px !important;
+                max-width: 50vw !important;
             }
 
             #tabs-newtab-button {
@@ -405,4 +414,25 @@
 #appMenu-fxa-separator {
     display: none !important;
 }
+}
+
+/* Settings (about:preferences): no Mozilla services the phone can't use, so
+ * nothing in Settings sells or links to Mozilla's own products:
+ * - the Mozilla account card (shown in place of Sync while
+ *   identity.fxaccounts.enabled is false) and the "refer a friend" group,
+ * - "Help us improve: send technical and interaction data to Mozilla"
+ *   (telemetry and studies are off in the default prefs),
+ * - "Get help" / "Share ideas" (support.mozilla.org, connect.mozilla.org)
+ *   in About, and the same support link at the bottom of the list,
+ * - "More from Mozilla" (also off by browser.preferences.moreFromMozilla).
+ * Groups are light-DOM <setting-group groupid="..."> elements. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+    setting-group[groupid="accountDisabled"],
+    setting-group[groupid="referrals"],
+    setting-group[groupid="dataCollection"],
+    setting-group[groupid="support"],
+    #helpButton,
+    #category-more-from-mozilla {
+        display: none !important;
+    }
 }

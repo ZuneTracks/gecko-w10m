@@ -251,6 +251,10 @@ fi
 # The ported engine.
 if [ -d "$DIST" ]; then
   cp -r "$DIST/." "$STAGE/"
+  # UniWeb branding over the engine's Nightly names and Firefox logos, in
+  # the staged omni.ja copies only (the obj dir keeps Mozilla's).
+  python "$(cygpath -w "$ROOT/tools/rebrand-omni.py")" "$(cygpath -w "$STAGE")" | sed 's/^/    /'
+  [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "rebrand-omni.py failed" >&2; exit 1; }
   # mobile-config-firefox: autoconfig at the root (the GRE directory, where
   # general.config.filename is looked for), modules and themes beside it,
   # policies in the app's distribution directory.
@@ -444,6 +448,12 @@ pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features", false
 pref("browser.newtabpage.activity-stream.asrouter.userprefs.cfr.addons", false);
 pref("messaging-system.askForFeedback", false);
 pref("identity.fxaccounts.enabled", false);
+
+// Settings: no "More from Mozilla" page (Mozilla's other products). The rest
+// of Settings' Mozilla services are hidden in the theme (w10m-touch.css), and
+// the Nightly name, Firefox logo and nightly.mozilla.org links are replaced
+// in omni.ja by tools/rebrand-omni.py.
+pref("browser.preferences.moreFromMozilla", false);
 
 // No underlined access-key letters (the G of Google, the B of Bing) in menus and popups: they
 // are a cue for a desktop keyboard's Alt key. toolkit/content/widgets/text.js

@@ -74,6 +74,9 @@ interface"), which leaves the upstream look.
   of 82px under the suggestions, `100vh - 98px` for panels).
 - The open tab is at most half the strip wide (it filled it); several tabs
   share the strip and shrink, and the new-tab button stays at the right.
+  The width is set on `.tabbrowser-tab` itself: `tabmenu.css` (shared and
+  release) sets `--tab-min-width-pref` to the whole strip from later user
+  sheets, and Firefox's min-width built from it beat the max-width.
 - The tab counter is a bigger square badge; the tab list has a 48px close
   button on every row and loses the duplicate-tab, containers, "this window"
   and Firefox View entries.
@@ -86,3 +89,9 @@ interface"), which leaves the upstream look.
 
 `boot.sys.mjs` sets `mcf.tabs.alwaysShowCloseButton` to true here (it matters
 when the tab strip shows more than the open tab).
+
+Settings (about:preferences), from the same file: the Mozilla account card,
+referrals, "send data to Mozilla", Get help / Share ideas and the support
+link are hidden, and `browser.preferences.moreFromMozilla` is false. The
+Nightly name and Firefox logos are replaced at packaging time in omni.ja by
+`tools/rebrand-omni.py`.
