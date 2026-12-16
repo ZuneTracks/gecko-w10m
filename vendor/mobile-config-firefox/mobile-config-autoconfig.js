@@ -1361,6 +1361,149 @@ function gecko_gc_economy() {
                          byHand.join(", ") : ""));
 }
 
+// Tracking protection with something to block. 00-gecko.js (build-appx.sh)
+// empties both Safe Browsing providers and the tracking table, because
+// keeping Google's multi-megabyte malware lists current froze the phone for
+// 79 seconds after a cold start -- and with that, Enhanced Tracking
+// Protection had no lists and blocked nothing, so every page ran its ads,
+// analytics, fingerprinters and miners. Their scripts are most of the
+// JavaScript on a heavy page, and the cheapest JavaScript is the kind that
+// never runs. This brings back the Mozilla provider only (the tracking,
+// fingerprinting, cryptomining and social lists, from Remote Settings);
+// Google's stays off, and so do the phishing and malware warnings.
+//
+// Strict is chosen once, as if picked in Settings, so a different choice
+// made there afterwards stands. gecko.etp.lists = false goes back to no
+// lists (restart), which is the A/B: if the freeze is back, this is it.
+function gecko_tracking_protection() {
+    const on = Services.prefs.getBoolPref("gecko.etp.lists", true);
+    const defaults = Services.prefs.getDefaultBranch("");
+    if (!on) {
+        Services.console.logStringMessage(
+            "gecko: tracking protection lists off (gecko.etp.lists)");
+        return;
+    }
+    try {
+        defaults.setStringPref("browser.safebrowsing.provider.mozilla.updateURL",
+                               "moz-sbrs:://antitracking");
+        defaults.setStringPref("browser.safebrowsing.provider.mozilla.gethashURL",
+                               "https://shavar.services.mozilla.com/gethash?" +
+                               "client=SAFEBROWSING_ID&appver=%MAJOR_VERSION%&pver=2.2");
+        defaults.setStringPref("urlclassifier.trackingTable",
+                               "moztest-track-simple,ads-track-digest256," +
+                               "social-track-digest256,analytics-track-digest256");
+    } catch (e) {
+        log("tracking protection lists not set: " + e);
+        return;
+    }
+    const MARKER = "gecko.etp.strict.migrated";
+    let category = Services.prefs.getStringPref("browser.contentblocking.category",
+                                                "standard");
+    if (!Services.prefs.getBoolPref(MARKER, false)) {
+        Services.prefs.setBoolPref(MARKER, true);
+        if (category === "standard" &&
+            Services.prefs.getBoolPref("gecko.etp.strict", true)) {
+            // A user value, which ContentBlockingPrefs.init (later, in
+            // BrowserGlue) turns into the strict feature prefs.
+            Services.prefs.setStringPref("browser.contentblocking.category", "strict");
+            category = "strict";
+        }
+    }
+    Services.console.logStringMessage(
+        "gecko: tracking protection lists on (Mozilla provider), category " +
+        category);
+}
+
+// Compiled script kept with the page in the disk cache, so the next visit
+// skips parsing and the first compile. Upstream (strategy 0) waits for a
+// script's fourth load; 1 saves it on the second -- a heavy site's bundle is
+// several megabytes of source that this CPU parses slowly, and the second
+// visit is the one that counts. -2 turns the cache off for the A/B. The
+// entry has to fit browser.cache.disk.max_entry_size (50 MB upstream).
+function gecko_bytecode_cache() {
+    const strategy = Services.prefs.getIntPref("gecko.bytecode.strategy", 1);
+    const defaults = Services.prefs.getDefaultBranch("");
+    try {
+        if (strategy === -2) {
+            defaults.setBoolPref("dom.script_loader.bytecode_cache.enabled", false);
+        } else {
+            defaults.setBoolPref("dom.script_loader.bytecode_cache.enabled", true);
+            defaults.setIntPref("dom.script_loader.bytecode_cache.strategy", strategy);
+        }
+    } catch (e) {
+        log("bytecode cache not set: " + e);
+    }
+    let maxEntry = -1;
+    try {
+        maxEntry = Services.prefs.getIntPref("browser.cache.disk.max_entry_size");
+    } catch (e) {}
+    Services.console.logStringMessage(
+        "gecko: bytecode cache " + (strategy === -2 ? "off" : "strategy " + strategy) +
+        ", disk cache " + (Services.prefs.getBoolPref("browser.cache.disk.enable", true)
+                               ? "on" : "OFF") +
+        ", largest entry " + maxEntry + " KB");
+}
+
+// How fast JavaScript runs here, once per launch, half a minute in when the
+// start is over: the same loop in a sandbox with a web page's principal (the
+// JITs treat chrome code differently), timed for 3 rounds. "probe jit" in the
+// shell's log only says the shell could make executable memory; this says
+// whether SpiderMonkey's own Baseline and Ion are working, and how much they
+// give. With javascript.options.ion and .baselinejit false the numbers go up
+// several times; if they do not, the JITs were not running.
+// gecko.jsbench.note = false turns it off.
+function gecko_note_js_speed() {
+    if (!Services.prefs.getBoolPref("gecko.jsbench.note", true)) {
+        return;
+    }
+    gecko_after(30000, () => {
+        const sandbox = Cu.Sandbox(
+            Services.scriptSecurityManager.createNullPrincipal({}),
+            { wantXrays: false });
+        const source = `
+            function work() {
+                let a = new Float64Array(4096), s = 0;
+                for (let r = 0; r < 200; r++) {
+                    for (let i = 0; i < a.length; i++) {
+                        a[i] = (a[i] * 1.0001 + i) % 1000;
+                        s += a[i] | 0;
+                    }
+                }
+                let o = [];
+                for (let i = 0; i < 20000; i++) o.push({ k: "x" + (i % 97), v: i });
+                o.sort((x, y) => x.v % 13 - y.v % 13 || x.k.localeCompare(y.k));
+                return s + o.length;
+            }
+            let times = [];
+            for (let round = 0; round < 3; round++) {
+                const t0 = Date.now();
+                work();
+                times.push(Date.now() - t0);
+            }
+            times.join(" ");`;
+        let result;
+        try {
+            result = Cu.evalInSandbox(source, sandbox);
+        } catch (e) {
+            result = "failed: " + e;
+        }
+        const flag = (name) => {
+            try {
+                return Services.prefs.getBoolPref(name) ? "on" : "off";
+            } catch (e) {
+                return "?";
+            }
+        };
+        Services.console.logStringMessage(
+            "gecko: js speed, 3 rounds: " + result + " ms (blinterp " +
+            flag("javascript.options.blinterp") + ", baseline " +
+            flag("javascript.options.baselinejit") + ", ion " +
+            flag("javascript.options.ion") + "; " +
+            Services.sysinfo.getProperty("cpucount") + " cores)");
+        Cu.nukeSandbox(sandbox);
+    });
+}
+
 // Puts the page hooks above -- the fullscreen gear, the video ceiling and
 // H264IFY_SOURCE -- into every document on the hosts in gecko.h264ify.hosts,
 // before the page's own scripts run. An empty list turns the hook off; the
@@ -2237,6 +2380,9 @@ try {
     gecko_fix_homepage();
     gecko_low_memory_prefs();
     gecko_gc_economy();
+    gecko_tracking_protection();
+    gecko_bytecode_cache();
+    gecko_note_js_speed();
     gecko_note_startup();
     gecko_reset_crash_guards();
     gecko_watch_memory();

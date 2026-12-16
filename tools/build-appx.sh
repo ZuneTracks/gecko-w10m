@@ -728,6 +728,23 @@ pref("browser.safebrowsing.provider.google4.gethashURL", "");
 pref("browser.safebrowsing.provider.mozilla.updateURL", "");
 pref("browser.safebrowsing.provider.mozilla.gethashURL", "");
 pref("urlclassifier.trackingTable", "");
+// ...except that tracking protection needs the Mozilla provider's lists to
+// block anything at all. The autoconfig (gecko_tracking_protection) puts the
+// Mozilla provider and the tracking table back and picks Strict once;
+// gecko.etp.lists = false leaves everything above as it is.
+pref("gecko.etp.lists", true);
+
+// Script bytecode cache: saved on a script's second load rather than its
+// fourth (autoconfig, gecko_bytecode_cache). -2 is off, 0 upstream.
+pref("gecko.bytecode.strategy", 1);
+
+// Text smoothing. SPI_GETFONTSMOOTHING fails in the app container like the
+// metrics call below, and upstream took the failure for "smoothing off" and
+// drew every glyph aliased -- the soft, ragged text. The engine patch
+// (0115) uses greyscale when the system will not say; this pref overrides
+// it: -1 ask the system, 0 aliased (the old behaviour), 1 greyscale,
+// 2 ClearType (greyscale anyway under software WebRender). Restart.
+pref("gfx.font_rendering.gecko-w10m.text-quality", -1);
 
 // And the rest of what a fresh profile does over the network while the person
 // is waiting for their first page: studies, experiments, telemetry pings.

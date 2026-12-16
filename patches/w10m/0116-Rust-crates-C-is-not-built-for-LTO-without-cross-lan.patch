@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jonathan Hefner <phefner@outlook.com>
+Date: Tue, 15 Dec 2026 20:13:16 -0600
+Subject: [PATCH] Rust crates' C is not built for LTO without cross-language
+ LTO
+
+rust.mk put MOZ_LTO_CFLAGS (-flto=thin) into the cc crate's CFLAGS for any
+clang build with LTO. Without MOZ_LTO_RUST_CROSS the crate is ordinary
+object code and its C came out as bitcode that only rustc's linker plugin
+could use; for thumbv7 llvm-lib would not archive it at all (whatsys).
+The flags now go there only with cross-language LTO, so C++-only ThinLTO
+builds.
+
+Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>
+---
+ config/makefiles/rust.mk | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/config/makefiles/rust.mk b/config/makefiles/rust.mk
+index b9526fb059..648ef4f429 100644
+--- a/config/makefiles/rust.mk
++++ b/config/makefiles/rust.mk
+@@ -203,9 +203,14 @@ export CXXFLAGS_$(rust_host_cc_env_name)=$(HOST_CXX_BASE_FLAGS) $(COMPUTED_HOST_
+ # LTO flags to fill in for what the cc crate doesn't handle
+ # (e.g. -pgo-temporal-instrumentation)
+ # We can't use LTO flags with GCC, though: https://github.com/rust-lang/rust/issues/138681
++# Nor without cross-language LTO: the C in a crate would come out as bitcode
++# that only rustc's linker plugin could use (and llvm-lib refuses to archive
++# it for thumbv7), while the crate itself is ordinary object code.
+ ifneq (,$(filter clang%,$(CC_TYPE)))
++ifdef MOZ_LTO_RUST_CROSS
+ RUST_LTO_CFLAGS=$(MOZ_LTO_CFLAGS)
+ endif
++endif
+ export CFLAGS_$(rust_cc_env_name)=$(CC_BASE_FLAGS) $(RUST_LTO_CFLAGS) $(COMPUTED_CFLAGS) $(RUST_PGO_CFLAGS)
+ export CXXFLAGS_$(rust_cc_env_name)=$(CXX_BASE_FLAGS) $(RUST_LTO_CFLAGS) $(COMPUTED_CXXFLAGS) $(RUST_PGO_CFLAGS)
+ else
