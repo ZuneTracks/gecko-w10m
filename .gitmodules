@@ -1,5 +1,5 @@
 [submodule "engine/firefox"]
 	path = engine/firefox
-	url = https://github.com/Computershik73/firefox
+	url = https://github.com/ZuneTracks/firefox
 	branch = w10m-port
 	ignore = dirty
