@@ -437,7 +437,117 @@
     setting-group[groupid="dataCollection"],
     setting-group[groupid="support"],
     #helpButton,
-    #category-more-from-mozilla {
+    #category-more-from-mozilla,
+    /* AI controls (removed by browser.preferences.aiControls=false; this is
+     * the fallback should the pref be flipped). */
+    #category-ai-features,
+    setting-pane[data-category="paneAi"],
+    setting-group[groupid="aiControlsDescription"],
+    setting-group[groupid="aiFeatures"],
+    setting-group[groupid="aiStatesDescription"] {
         display: none !important;
+    }
+}
+
+/* Settings as one column, the way a phone's settings app works: the category
+ * list full width, and a category's pane full width in its place with a back
+ * bar above it. The autoconfig (gecko_prefs_phone_layout) sets
+ * w10m-prefs-view="list" or "pane" on the root and adds #w10m-prefs-back;
+ * without that attribute (gecko.prefs.phoneLayout=false) this block does
+ * nothing and the desktop sidebar stays. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+    :root[w10m-prefs-view] {
+        font-family: "Segoe UI", sans-serif;
+        --page-main-content-width: 100% !important;
+    }
+    :root[w10m-prefs-view] #preferences-stack > hbox {
+        flex-direction: column !important;
+        min-width: 0 !important;
+    }
+
+    /* The list: search on top, then every category as a full-width row. */
+    :root[w10m-prefs-view="list"] #categories {
+        order: 2;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding-inline: 8px !important;
+        border-inline-end: none !important;
+        flex: 1 1 auto !important;
+        height: auto !important;
+    }
+    :root[w10m-prefs-view="list"] .main-content {
+        order: 1;
+        flex: 0 0 auto !important;
+    }
+    :root[w10m-prefs-view="list"] #mainPrefPane,
+    :root[w10m-prefs-view="list"] #w10m-prefs-back {
+        display: none !important;
+    }
+    :root[w10m-prefs-view] #categories moz-page-nav-button {
+        --page-nav-button-padding: 12px 16px;
+        width: 100% !important;
+        font-size: 1.07rem;
+    }
+
+    /* A pane: no sidebar, the content the screen's width. */
+    :root[w10m-prefs-view="pane"] #categories {
+        display: none !important;
+    }
+    :root[w10m-prefs-view] .main-content {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding-inline: 8px !important;
+        overflow-x: hidden !important;
+    }
+    :root[w10m-prefs-view] .pane-container,
+    :root[w10m-prefs-view] #mainPrefPane,
+    :root[w10m-prefs-view] #search-container,
+    :root[w10m-prefs-view] #fxaContentWrapper {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+    :root[w10m-prefs-view] #mainPrefPane * {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+    :root[w10m-prefs-view] #serif,
+    :root[w10m-prefs-view] #sans-serif,
+    :root[w10m-prefs-view] #monospace {
+        min-width: 0 !important;
+        width: auto !important;
+    }
+    :root[w10m-prefs-view] .dialogFrame,
+    :root[w10m-prefs-view] .dialogBox[resizable="true"] {
+        min-width: min(66ch, calc(100vw - 24px)) !important;
+    }
+    :root[w10m-prefs-view] .dialogBox {
+        max-width: calc(100vw - 4px) !important;
+    }
+
+    #w10m-prefs-back {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        width: 100%;
+        margin: 0 0 4px;
+        padding: 0 8px;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 1.15rem;
+        text-align: start;
+    }
+    #w10m-prefs-back::before {
+        content: "\2190";
+        font-size: 1.4rem;
+        line-height: 1;
+    }
+    #w10m-prefs-back:active {
+        background-color: var(--button-background-color-hover, rgba(128, 128, 128, 0.2));
     }
 }

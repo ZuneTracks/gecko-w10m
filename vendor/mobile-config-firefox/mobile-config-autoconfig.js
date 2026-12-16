@@ -1904,6 +1904,135 @@ function gecko_about_viewport() {
     }, "document-element-inserted");
 }
 
+// Settings in one column (w10m-touch.css does the layout): with no category in
+// the address -- how Settings opens -- the category list fills the screen;
+// tapping a category shows its pane in the list's place with a back bar above
+// it. Back (the bar, the phone's back button or the browser's) returns to the
+// list: a category tap pushes a history entry (gotoPref's "Click"), and one is
+// pushed here for the one case gotoPref skips, the category already selected.
+// gecko.prefs.phoneLayout=false keeps the desktop sidebar.
+function gecko_prefs_phone_layout() {
+    if (!Services.prefs.getBoolPref("gecko.prefs.phoneLayout", true)) {
+        return;
+    }
+    const XHTML = "http://www.w3.org/1999/xhtml";
+    const setUp = (win, doc) => {
+        const root = doc.documentElement;
+        const nav = doc.getElementById("categories");
+        const container = doc.querySelector(".pane-container");
+        if (!nav || !container) {
+            return;
+        }
+        // moz-page-nav otherwise collapses to icons below 950 pixels.
+        nav.setAttribute("alwaysexpanded", "");
+        const search = doc.getElementById("searchInput");
+        let mode = "";
+        let pushedFromList = false;
+        const hashed = () => {
+            const h = win.location.hash;
+            return !!h && h !== "#";
+        };
+        const show = m => {
+            if (m === mode) {
+                return;
+            }
+            mode = m;
+            root.setAttribute("w10m-prefs-view", m);
+            if (m === "list") {
+                pushedFromList = false;
+            }
+            win.scrollTo(0, 0);
+            const main = doc.querySelector(".main-content");
+            if (main) {
+                main.scrollTop = 0;
+            }
+        };
+        const fromAddress = () => show(hashed() || (search && search.value) ? "pane" : "list");
+
+        const back = doc.createElementNS(XHTML, "button");
+        back.id = "w10m-prefs-back";
+        back.textContent = "Settings";
+        back.addEventListener("click", () => {
+            if (pushedFromList) {
+                win.history.back();
+                return;
+            }
+            // Opened straight at a category (about:preferences#privacy):
+            // there is no list entry to go back to, so this becomes it.
+            if (search && search.value) {
+                search.value = "";
+                search.dispatchEvent(new win.Event("input", { bubbles: true }));
+            }
+            win.history.replaceState(null, "", win.location.href.split("#")[0]);
+            show("list");
+        });
+        container.insertBefore(back, container.firstChild);
+
+        for (const name of ["pushState", "replaceState"]) {
+            const original = win.history[name];
+            win.history[name] = function (...args) {
+                const wasList = mode === "list";
+                const result = original.apply(this, args);
+                if (name === "pushState" && wasList && hashed()) {
+                    pushedFromList = true;
+                }
+                fromAddress();
+                return result;
+            };
+        }
+        win.addEventListener("popstate", fromAddress);
+        win.addEventListener("hashchange", fromAddress);
+        if (search) {
+            search.addEventListener("input", () => win.setTimeout(fromAddress, 0));
+        }
+        // A tap on the category gotoPref already shows changes nothing in
+        // the address; open its pane anyway.
+        nav.addEventListener("click", e => {
+            const button = e.target && e.target.closest && e.target.closest("moz-page-nav-button");
+            if (!button || !button.getAttribute("view") || button.hasAttribute("href")) {
+                return;
+            }
+            win.setTimeout(() => {
+                if (mode !== "list") {
+                    return;
+                }
+                const view = button.getAttribute("view");
+                let friendly = view.replace(/^pane/, "");
+                try {
+                    if (typeof win.internalPrefCategoryNameToFriendlyName === "function") {
+                        friendly = win.internalPrefCategoryNameToFriendlyName(view);
+                    }
+                } catch (e) {}
+                friendly = friendly.charAt(0).toLowerCase() + friendly.slice(1);
+                win.history.pushState(view, doc.title, "#" + friendly);
+            }, 0);
+        });
+        fromAddress();
+    };
+    Services.obs.addObserver({
+        observe(doc) {
+            try {
+                const win = doc && doc.defaultView;
+                if (!win || win.top !== win || doc.documentURIObject.scheme !== "about") {
+                    return;
+                }
+                const path = doc.documentURIObject.pathQueryRef.toLowerCase();
+                if (!path.startsWith("preferences") && !path.startsWith("settings")) {
+                    return;
+                }
+                // After preferences.js has run init_all and shown a pane.
+                win.addEventListener("load", () => {
+                    try {
+                        setUp(win, doc);
+                    } catch (e) {
+                        Services.console.logStringMessage("gecko: settings layout failed: " + e);
+                    }
+                }, { once: true });
+            } catch (e) {}
+        }
+    }, "document-element-inserted");
+}
+
 // DOM fullscreen without content processes: the chrome half that the actor
 // chain never reaches is run here, and the page is nudged to re-measure once
 // the window has settled. One line per transition.
@@ -2395,6 +2524,7 @@ gecko_blur_urlbar_for_panels();
     gecko_desktop_sites();
     gecko_note_downloads();
     gecko_about_viewport();
+    gecko_prefs_phone_layout();
     gecko_spotify();
     delete_old_mcf_files();
 

@@ -1,0 +1,36 @@
+From c51f3ada189231f551679506e7eba4b0ac1ef8eb Mon Sep 17 00:00:00 2001
+From: Jonathan Hefner <phefner@outlook.com>
+Date: Tue, 15 Dec 2026 20:33:12 -0600
+Subject: [PATCH] Package only the English hyphenation patterns on Windows 10
+ Mobile
+
+The phone ships en-US; other English locales fall back to it through
+intl.hyphenation-alias.en-*. The other 45 pattern files were 2.7 MB of
+omni.ja.
+
+Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>
+---
+ browser/installer/package-manifest.in | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index b88ebb0873..d6c0e47260 100644
+--- a/browser/installer/package-manifest.in
++++ b/browser/installer/package-manifest.in
+@@ -53,7 +53,13 @@
+ #if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)
+ @RESPATH@/fonts/*
+ #endif
++#ifdef GECKO_W10M
++; English only: the phone ships en-US, and other English locales fall back to
++; it (intl.hyphenation-alias.en-*). 2.7 MB of the package was the other 45.
++@RESPATH@/hyphenation/hyph_en_US.hyf
++#else
+ @RESPATH@/hyphenation/*
++#endif
+ #ifdef HAVE_MAKENSISU
+ @BINPATH@/uninstall/helper.exe
+ #endif
+-- 
+2.56.1.windows.1
+

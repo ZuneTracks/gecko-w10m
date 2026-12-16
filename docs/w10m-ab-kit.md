@@ -103,3 +103,25 @@ two rows matter only on the Elite x3.
 
 The app's ceiling on a phone with a gigabyte is 390 MB. Compare `phone.py mem`
 at the same point of the same page in both runs, not across pages.
+
+## Text (builds 198 and later)
+
+| Switch | Shipped | Try | Restart / live | What it isolates | Where to read it |
+|---|---|---|---|---|---|
+| `gfx.font_rendering.gecko-w10m.text-quality` | `-1` (ask the system) | `0`, `1`, `2` | restart | Glyph anti-aliasing. `-1` takes the phone's setting (greyscale on a Lumia); `0` is the aliased text of build 197 and earlier; `1` forces greyscale; `2` forces ClearType. Compare a magnified glyph against Edge on the same page. | `text: the system smooths fonts N, type T` / `text: quality N from the pref` at startup. |
+
+## JavaScript and page weight (builds 198 and later)
+
+| Switch | Shipped | Try | Restart / live | What it isolates | Where to read it |
+|---|---|---|---|---|---|
+| `gecko.etp.lists` | `true` | `false` | restart | The Mozilla tracking-protection lists (tracking, fingerprinting, cryptomining, social), against no lists as in build 197. If the freeze about 60 s after start comes back, this is the cause. | `gecko: tracking protection lists on (Mozilla provider), category ...` / `... off (gecko.etp.lists)`. |
+| `gecko.etp.strict` | `true` | `false` (with a new profile, or with `gecko.etp.strict.migrated` reset) | once per profile | Strict blocking picked once, as if chosen in Settings. A later choice in Settings stands. | The `category` at the end of the tracking-protection line. |
+| `gecko.bytecode.strategy` | `1` (saved on the second load) | `0` (upstream, fourth load), `-2` (cache off) | restart | Compiled script kept in the disk cache. Compare the second visit to a heavy site. | `gecko: bytecode cache ...` at startup; about:cache, disk entries with alt-data. |
+| `gecko.jsbench.note` | `true` | `false` | restart | The short JS speed check logged after startup, which also confirms Baseline and Ion are running. Turn it off once you have numbers. | `gecko: js speed ...`; `probe jit ...`. |
+| ThinLTO | off in 199 | the LTO A/B package | reinstall | C++-only ThinLTO for xul.dll (Rust and cross-language LTO stay off). Build-time switch: `GECKO_W10M_LTO=thin`. | Speedometer 2.1 and TikTok cold and warm load, against the same build without LTO. |
+
+## Settings layout (builds 199 and later)
+
+| Switch | Shipped | Try | Restart / live | What it isolates | Where to read it |
+|---|---|---|---|---|---|
+| `gecko.prefs.phoneLayout` | `true` | `false` | reopen Settings | Single-column Settings: a full-width category list, and each category opened full-width with a back button. `false` brings back the desktop two-column layout. | `gecko: settings layout failed ...` appears only on errors. |

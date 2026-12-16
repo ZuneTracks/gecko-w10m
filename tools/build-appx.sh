@@ -532,6 +532,39 @@ pref("browser.sessionstore.interval", 10000);
 pref("browser.ml.enable", false);
 pref("browser.ml.chat.enabled", false);
 pref("browser.ml.linkPreview.enabled", false);
+// And every other AI feature, the way Firefox's own AI controls block them:
+// "Block AI enhancements" for all of them (browser.ai.control.default), each
+// feature's control blocked, and the prefs behind them off -- what the
+// AIControls enterprise policy writes. Translations is one of the blocked
+// features (it runs a downloaded model); nothing here downloads a model or
+// runs inference. The AI controls pane is hidden in Settings
+// (w10m-touch.css).
+pref("browser.ai.control.default", "blocked");
+pref("browser.ai.control.translations", "blocked");
+pref("browser.ai.control.pdfjsAltText", "blocked");
+pref("browser.ai.control.smartTabGroups", "blocked");
+pref("browser.ai.control.linkPreviewKeyPoints", "blocked");
+pref("browser.ai.control.sidebarChatbot", "blocked");
+pref("browser.ai.control.smartWindow", "blocked");
+pref("browser.ml.chat.page", false);
+pref("browser.ml.chat.sidebar", false);
+pref("browser.ml.pageAssist.enabled", false);
+pref("browser.ml.linkPreview.optin", false);
+pref("browser.translations.enable", false);
+pref("browser.translations.automaticallyPopup", false);
+pref("browser.translations.select.enable", false);
+pref("pdfjs.enableAltText", false);
+pref("browser.tabs.groups.smart.enabled", false);
+pref("browser.tabs.groups.smart.userEnabled", false);
+pref("browser.smartwindow.enabled", false);
+pref("extensions.ml.enabled", false);
+pref("browser.urlbar.quicksuggest.mlEnabled", false);
+pref("places.semanticHistory.featureGate", false);
+pref("browser.search.visualSearch.featureGate", false);
+// No "AI controls" category: with this false the pane's visible() is false and
+// setting-pane removes both the pane and its nav button, so Settings search
+// cannot find it either (preferences.js, setting-pane.mjs handleVisibility).
+pref("browser.preferences.aiControls", false);
 // Quarter-size shared texture-cache pages: 4 MB each instead of 16. See the
 // pref's entry in StaticPrefList.yaml.
 pref("gfx.webrender.texture-cache.small", true);
