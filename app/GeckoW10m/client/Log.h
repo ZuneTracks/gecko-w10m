@@ -48,14 +48,6 @@ class Log {
 
   // Full path of the log file, or empty if Init has not run.
   static std::wstring Path();
-  // Copies the logs into Pictures\UniWeb logs. LocalState cannot be reached
-  // from outside on a phone whose Device Portal has no file explorer
-  // (Windows 10 Mobile 1511), but the Pictures library is what every phone
-  // shows over USB. Called at launch -- so the previous run's ending is
-  // there even if this one dies at once -- and on suspend. Blocking; call
-  // it off the UI thread.
-  static void Mirror();
-
   // Whether the user asked for the verbose diagnostics (Settings > About the
   // Windows 10 Mobile port > Verbose logs for debugging). Read once, by Init,
   // from the profile's prefs.js -- the shell starts before the engine and

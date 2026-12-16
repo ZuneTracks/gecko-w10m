@@ -15,7 +15,7 @@ things a browser engine needs. Each is handled:
 |---|---|
 | **JIT / executable memory** | The `codeGeneration` restricted capability + `VirtualAllocFromApp` / `VirtualProtectFromApp`. A force-included compat header remaps the allocators tree-wide; ARM I-cache flushing is added by a small wrapper. |
 | **No child processes** | Gecko is built **single-process** (`MOZ_FORCE_DISABLE_E10S=1`). |
-| **Sandbox / filesystem** | On an **interop-unlocked** device the appx may declare `broadFileSystemAccess` / `unrestrictedFileSystemAccess`. Interop unlock is what makes restricted capabilities available to a sideloaded app. |
+| **Sandbox / filesystem** | The profile lives in the app's LocalState; downloads are staged there and copied out through the Downloads folder or a picker, uploads come through the file pickers. No file-system capability is declared, so no interop unlock is needed. |
 
 Full detail: [`docs/PORTING-W10M.md`](docs/PORTING-W10M.md).
 

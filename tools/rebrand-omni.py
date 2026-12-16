@@ -14,8 +14,11 @@ the few branding entries in the built archives:
                    defaults/preferences/firefox-branding.js  no nightly.mozilla.org
                    .../preferences/preferences.ftl  the port's "About" line
                    .../preferences/config/about-firefox.mjs  maintainer row
+                   .../locale/browser/appstrings.properties  error messages
+                   .../browser/default-bookmarks.html  no Firefox folder
   omni.ja          localization/en-US/toolkit/branding/brandings.ftl
                    Firefox Home / Suggest / View / Labs -> UniWeb ...
+                   .../locale/en-US/global/appstrings.properties  errors
 
 -vendor-short-name stays "Mozilla": it is used only where Mozilla really is
 meant (the About credits, "data sent to Mozilla"). Real Mozilla products
@@ -96,6 +99,20 @@ PORT_DESCRIPTION = (
 ABOUT_MJS = "chrome/browser/content/browser/preferences/config/about-firefox.mjs"
 MAINTAINER_URL = "https://github.com/ZuneTracks/gecko-w10m"
 BLUESKY_URL = "https://bsky.app/profile/ndtech.dev"
+
+# The engine's own error messages (file not found, connection failure, ...)
+# name Firefox literally rather than through the brand.
+APPSTRINGS_BROWSER = "chrome/en-US/locale/browser/appstrings.properties"
+APPSTRINGS_TOOLKIT = "chrome/en-US/locale/en-US/global/appstrings.properties"
+DEFAULT_BOOKMARKS = "chrome/browser/content/browser/default-bookmarks.html"
+
+
+def appstrings(data, name):
+    text = data.decode("utf-8")
+    text, n = re.subn(r"\bFirefox\b", NAME, text)
+    if n == 0:
+        sys.exit(f"rebrand-omni: no Firefox in {name}")
+    return text.encode("utf-8")
 
 PORT_FTL_EDITS = {
     "gecko-default-browser": (
@@ -180,6 +197,16 @@ def rewrite_about_mjs(text, name):
 def browser_rewrite(name, data):
     if name == ABOUT_MJS:
         return rewrite_about_mjs(data.decode("utf-8"), name).encode("utf-8")
+    if name == APPSTRINGS_BROWSER:
+        return appstrings(data, name)
+    if name == DEFAULT_BOOKMARKS:
+        # A fresh profile's bookmarks without the "Mozilla Firefox" folder of
+        # Firefox support links; the Bookmarks menu starts empty.
+        text = data.decode("utf-8")
+        text, n = re.subn(r"\n<dl><p>\n.*?\n</dl>\n", "\n<dl><p>\n</dl>\n", text, flags=re.S)
+        if n != 1 or "default-bookmarks-firefox-heading" in text:
+            sys.exit(f"rebrand-omni: unexpected layout in {name}")
+        return text.encode("utf-8")
     if name == "localization/en-US/browser/preferences/preferences.ftl":
         text = data.decode("utf-8")
         text, n = re.subn(r"^(gecko-port-heading =\n    \.label = .*\n)    \.description = .*$",
@@ -199,6 +226,8 @@ def browser_rewrite(name, data):
 
 
 def toolkit_rewrite(name, data):
+    if name == APPSTRINGS_TOOLKIT:
+        return appstrings(data, name)
     if name != "localization/en-US/toolkit/branding/brandings.ftl":
         return None
     text = data.decode("utf-8")
@@ -237,10 +266,12 @@ def main():
     browser = browser_replacements()
     rewrite(os.path.join(stage, "browser", "omni.ja"), browser, browser_rewrite,
             expected=["defaults/preferences/firefox-branding.js", ABOUT_MJS,
+                      APPSTRINGS_BROWSER, DEFAULT_BOOKMARKS,
                       "localization/en-US/browser/preferences/preferences.ftl"])
     print(f"browser/omni.ja: {len(browser)} branding entries replaced")
     rewrite(os.path.join(stage, "omni.ja"), {}, toolkit_rewrite,
-            expected=["localization/en-US/toolkit/branding/brandings.ftl"])
+            expected=["localization/en-US/toolkit/branding/brandings.ftl",
+                      APPSTRINGS_TOOLKIT])
     print(f"omni.ja: {', '.join(TOOLKIT_RENAMES.values())}")
 
 

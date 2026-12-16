@@ -100,7 +100,6 @@ MainPage::MainPage() {
                  ? L"logs: verbose -- the engine's logging and the probes are on"
                  : L"logs: quiet (Settings > About > Verbose logs for debugging "
                    L"turns the diagnostics on at the next launch)");
-  std::thread([] { Log::Mirror(); }).detach();
 
   // Which connections the phone has and which one carries the internet, at
   // start and whenever that changes: whether a page that never came was the

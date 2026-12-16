@@ -846,8 +846,8 @@ pref("font.name.serif.x-unicode", "Segoe UI");
 // restart after changing it -- when looking for specks on a page. The white
 // specks once blamed on partial present were seen while every frame was drawn
 // and presented whole (ANGLE has no buffer age), so it is not the cause it was
-// taken for; with verbose logs on the background under the page is magenta,
-// which tells see-through pixels from drawn ones, and
+// taken for; with gecko.debug.magenta_backdrop true the background under the
+// page is magenta, which tells see-through pixels from drawn ones, and
 // gfx.webrender.gecko-w10m.tile-partial-update is the other comparison.
 pref("gfx.webrender.max-partial-present-rects", 1);
 pref("gfx.webrender.allow-partial-present-buffer-age", false);
@@ -951,7 +951,7 @@ PREFS
   cfg_targets=()
   while IFS= read -r rel; do
     cfg_targets+=("$(cygpath -w "$STAGE/$rel")")
-  done < <(cd "$DIST" && find . \( -name '*.dll' -o -name '*.exe' \) -printf '%P\n')
+  done < <(cd "$DIST" && find . -name '*.dll' -printf '%P\n')
   python "$(cygpath -w "$ROOT/tools/strip-cfg.py")" "${cfg_targets[@]}"     | sed 's/^/    /'
   # lld-link synthesises the __imp_ pointer for a dllimport-declared symbol that
   # turns out to live in the same image, and on 32-bit ARM it synthesises it
@@ -981,6 +981,21 @@ else
   echo "    WARNING: $DIST not found, packaging the shell alone" >&2
 fi
 find "$STAGE" -name "*.pdb" -delete 2>/dev/null || true
+# The engine's desktop executables (firefox.exe, plugin-container.exe,
+# pingsender.exe, ...) are never run: Gecko.exe is the only process, xul.dll
+# in-process, no content processes. Store certification rejects packages that
+# ship desktop .exes. Retried because a file copied a moment ago can still be
+# held open by the antivirus, and then only marked for deletion.
+for try in 1 2 3 4 5; do
+  find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe" -delete 2>/dev/null
+  [ -z "$(find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe")" ] && break
+  sleep 2
+done
+if [ -n "$(find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe")" ]; then
+  echo "desktop executables left in $STAGE:" >&2
+  find "$STAGE" -name '*.exe' ! -path "$STAGE/Gecko.exe" >&2
+  exit 1
+fi
 echo "    staged $(find "$STAGE" -type f | wc -l) files, $(du -sm "$STAGE" | cut -f1) MB"
 
 echo "=== pack ==="
@@ -1015,17 +1030,16 @@ UniWeb for Windows 10 Mobile
 The package needs nothing else installed: the C++ runtime it uses is inside
 it, and there are no framework dependencies to fetch.
 
-Two things the phone does need, and both are about the phone, not the package:
+One thing the phone does need:
 
 1. Trust the signing certificate. Copy UniWeb.cer to the phone and open it,
    or install it through Interop Tools / WPinternals. Without this the
    installer refuses the package as untrusted, which is the usual reason a
    sideload fails on a device that has never seen this signer before.
 
-2. Be interop-unlocked. The package asks for restricted capabilities --
-   codeGeneration (the JIT, without which no modern web engine runs) and
-   full file-system access for the profile. A stock, locked device will not
-   grant them and the install fails.
+No interop unlock is needed. The one restricted capability, codeGeneration
+(the JIT), is granted to a sideloaded package on a locked phone; the profile
+and downloads stay inside the app's own storage.
 
 Then install the .appx as usual (Device Portal, or an appx installer on the
 phone). If an older build signed by a different publisher is installed, it is

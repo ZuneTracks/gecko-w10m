@@ -2,16 +2,12 @@
 <!--
   UniWeb for Windows 10 Mobile: a Gecko-based browser.
 
-  The two things that make the Gecko port possible are declared here:
-
-    * rescap:codeGeneration  -> unlocks VirtualAllocFromApp / VirtualProtectFromApp
-                                with executable page protections, i.e. JIT.
-    * rescap:broadFileSystemAccess + rescap:unrestrictedFileSystemAccess
-                             -> escape the app-container file jail (downloads,
-                                profile, add-on packages).
-
-  Restricted capabilities normally require Store approval. On an interop-unlocked
-  device they are honoured for a sideloaded, self/interop-signed package.
+  The one restricted capability is rescap:codeGeneration: it unlocks
+  VirtualAllocFromApp / VirtualProtectFromApp with executable page
+  protections, which SpiderMonkey's JIT and WebAssembly need. Everything else
+  stays inside the app container: the profile lives in LocalState, downloads
+  are staged there and copied out through the Downloads folder or a picker
+  (client/FileBridge.cpp), and uploads come through the file pickers.
 -->
 <Package
     xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -35,7 +31,7 @@
   <Identity
       Name="ZuneTracks.UniWeb"
       Publisher="CN=3ED86B18-5F5F-4AE0-AA9C-697B841F55A7"
-      Version="155.0.1.204"
+      Version="155.0.1.206"
       ProcessorArchitecture="arm" />
 
   <mp:PhoneIdentity
@@ -134,19 +130,13 @@
     <Capability Name="internetClient" />
     <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
-    <uap:Capability Name="removableStorage" />
-    <uap:Capability Name="picturesLibrary" />
     <!-- Media keeps playing minimised or with the screen locked: the app is
          not suspended while it plays (the engine's audio is marked as media,
          media/libcubeb/src/cubeb_wasapi.cpp). -->
     <uap3:Capability Name="backgroundMediaPlayback" />
 
-    <!-- JIT. The whole reason a real Gecko engine can run here. -->
+    <!-- JIT: executable memory for SpiderMonkey (VirtualAllocFromApp). -->
     <rescap:Capability Name="codeGeneration" />
-
-    <!-- Escape the file jail (interop-unlock honours these when sideloaded). -->
-    <rescap:Capability Name="broadFileSystemAccess" />
-    <rescap:Capability Name="unrestrictedFileSystemAccess" />
 
     <!-- Camera / mic / location are brokered through the shell for getUserMedia. -->
     <DeviceCapability Name="microphone" />
