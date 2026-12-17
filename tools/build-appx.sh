@@ -55,43 +55,41 @@ echo "    shell links against SDK $SDKV_LIB libraries"
 export PATH="$VS/bin/Hostx64/x64:$PATH"
 export MSYS2_ARG_CONV_EXCL="*"
 
-# The build number is the fourth field of the version and belongs to the build,
-# not to the author: it goes up on every build, is never reset and never
-# reused. That is what makes "shell starting, version ..." in a device log name
-# one package, and what makes installing over the previous one always work --
-# Windows accepts only a strictly higher version.
+# The version is UniWeb's own, not the engine's: the first three fields come
+# from app/GeckoW10m/version.txt (set by hand: "1.0.0"), and say nothing about
+# which Firefox the package carries -- the user agent and about:support do.
+#
+# The fourth field depends on what the package is for:
+#  - a development or sideload build gets the build number, which goes up on
+#    every build, is never reset and never reused. That is what makes "shell
+#    starting, version ..." in a device log name one package, and what makes
+#    installing over the previous one always work -- Windows accepts only a
+#    strictly higher version.
+#  - a Store upload (GECKO_W10M_STORE_UPLOAD=1) gets 0, which the Store
+#    requires, and leaves the build number alone.
+#  - GECKO_W10M_VERSION, four numbers, overrides both.
 COUNTER="$APP/build-number.txt"
 [ -f "$COUNTER" ] || echo 0 > "$COUNTER"
+BASE="$(tr -d ' \r\n' < "$APP/version.txt")"
+if ! [[ "$BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "app/GeckoW10m/version.txt must be three numbers (1.0.0), not '$BASE'" >&2
+  exit 1
+fi
 if [ -n "${GECKO_W10M_VERSION:-}" ]; then
-  # A release for the Store, whose versions must end in .0: the version is
-  # given whole and the counter is left alone.
   if ! [[ "$GECKO_W10M_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "GECKO_W10M_VERSION must be four numbers, not '$GECKO_W10M_VERSION'" >&2
     exit 1
   fi
-  BUILD="${GECKO_W10M_VERSION##*.}"
+  VERSION="$GECKO_W10M_VERSION"
+  BUILD="${VERSION##*.}"
+elif [ "${GECKO_W10M_STORE_UPLOAD:-}" = 1 ]; then
+  BUILD=0
+  VERSION="$BASE.0"
 else
   BUILD="$(( $(tr -cd '0-9' < "$COUNTER") + 1 ))"
   echo "$BUILD" > "$COUNTER"
+  VERSION="$BASE.$BUILD"
 fi
-
-# The first three fields are the engine's own version, from the Firefox tree
-# the package carries (browser/config/version.txt: "155.0.1" -> 155.0.1, and
-# a pre-release such as "156.0a1" -> 156.0.0); the fourth is the build number.
-BASE="$(python - "$(cygpath -w "$ROOT/engine/firefox/browser/config/version.txt")" <<'PY'
-import re, sys
-text = open(sys.argv[1], encoding="utf-8").read().strip()
-parts = [int(p) for p in re.findall(r"\d+", text.split("a")[0].split("b")[0])][:3]
-parts += [0] * (3 - len(parts))
-print(".".join(str(p) for p in parts))
-PY
-)"
-if ! [[ "$BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "cannot read the engine's version from engine/firefox/browser/config/version.txt" >&2
-  exit 1
-fi
-VERSION="$BASE.$BUILD"
-[ -n "${GECKO_W10M_VERSION:-}" ] && VERSION="$GECKO_W10M_VERSION"
 # Write it back, so the tree records the package it produced.
 python - "$(cygpath -w "$APP/Package.appxmanifest")" "$VERSION" <<'PY'
 import re, sys
@@ -409,8 +407,8 @@ pref("browser.link.open_newwindow.restriction", 0);
 // sticks in the profile.
 pref("browser.startup.homepage", "https://google.com");
 
-// The port's own version, for Settings > About. The engine's version is
-// Firefox's and is displayed beside it.
+// UniWeb's own version (app/GeckoW10m/version.txt), which Settings > About
+// and the About dialog show; the Gecko engine's version is shown beside it.
 pref("gecko.port.version", "$VERSION");
 // Settings > About > Verbose logs for debugging. Off: the shell writes what a
 // crash needs and Gecko's own logging stays off. The shell reads the user's

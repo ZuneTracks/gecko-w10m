@@ -86,6 +86,23 @@ the appx (`tools/build-appx.sh`). The package lands in `app/GeckoW10m/AppPackage
 together with the certificate to trust on the phone and `INSTALL.txt`. A full engine build
 takes about half an hour on 16 cores; after that the steps can be run one by one.
 
+### Versions
+
+UniWeb has its own version, independent of the engine's: the first three numbers are in
+`app/GeckoW10m/version.txt` (`1.0.0`). A development or sideload package adds the build
+counter (`app/GeckoW10m/build-number.txt`) as the fourth number, so each one installs over
+the last: `UniWeb_1.0.0.226_ARM.appx`. For the Microsoft Store, whose versions must end
+in `.0`,
+
+```bash
+GECKO_W10M_STORE_UPLOAD=1 bash tools/build-appx.sh
+```
+
+makes `UniWeb_1.0.0.0_ARM.appx`, its `.appxbundle` and the `.appxupload` for Partner
+Center, without touching the counter. `GECKO_W10M_VERSION=1.2.3.0` sets the whole version.
+Settings > About shows UniWeb's version and, beside it, the Gecko engine's; the user agent
+stays Firefox's, which is what websites need.
+
 ### Signing
 
 The package is signed with `app/GeckoW10m/UniWeb.pfx` (not in the repository; password

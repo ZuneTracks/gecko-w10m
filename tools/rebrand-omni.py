@@ -13,7 +13,9 @@ the few branding entries in the built archives:
                    chrome/browser/skin/.../window-firefox.svg   window icon
                    defaults/preferences/firefox-branding.js  no nightly.mozilla.org
                    .../preferences/preferences.ftl  the port's "About" line
-                   .../preferences/config/about-firefox.mjs  maintainer row
+                   .../preferences/config/about-firefox.mjs  maintainer row,
+                                                  UniWeb's version
+                   .../browser/aboutDialog.js  UniWeb's version
                    .../locale/browser/appstrings.properties  error messages
                    .../browser/default-bookmarks.html  no Firefox folder
   omni.ja          localization/en-US/toolkit/branding/brandings.ftl
@@ -105,6 +107,9 @@ BLUESKY_URL = "https://bsky.app/profile/ndtech.dev"
 APPSTRINGS_BROWSER = "chrome/en-US/locale/browser/appstrings.properties"
 APPSTRINGS_TOOLKIT = "chrome/en-US/locale/en-US/global/appstrings.properties"
 DEFAULT_BOOKMARKS = "chrome/browser/content/browser/default-bookmarks.html"
+ABOUT_DIALOG_JS = "chrome/browser/content/browser/aboutDialog.js"
+UNIWEB_VERSION_JS = ('Services.prefs.getStringPref("gecko.port.version", '
+                     'AppConstants.MOZ_APP_VERSION_DISPLAY)')
 
 
 def appstrings(data, name):
@@ -115,6 +120,10 @@ def appstrings(data, name):
     return text.encode("utf-8")
 
 PORT_FTL_EDITS = {
+    "gecko-port-version": (
+        "gecko-port-version =\n"
+        "    .label = Gecko engine { $version }\n"
+        "    .description = The Firefox engine { -brand-short-name } is built on.\n"),
     "gecko-default-browser": (
         "gecko-port-maintainer =\n"
         "    .label = Improved and maintained by ZuneTracks\n"
@@ -158,6 +167,15 @@ def sub_once(text, old, new, name):
 
 
 def rewrite_about_mjs(text, name):
+    # The version at the top of About is UniWeb's (gecko.port.version, from
+    # app/GeckoW10m/version.txt), and the port's version row becomes the
+    # engine's. The user agent keeps Firefox's.
+    text = sub_once(
+        text, "let version = AppConstants.MOZ_APP_VERSION_DISPLAY;",
+        f"let version = {UNIWEB_VERSION_JS};", name)
+    text = sub_once(
+        text, 'version: Services.prefs.getStringPref("gecko.port.version", "?"),',
+        "version: AppConstants.MOZ_APP_VERSION_DISPLAY,", name)
     # Windows 10 Mobile has no default-browser setting, so the port's "Make
     # this the default browser" row (ms-settings:defaultapps) becomes the
     # maintainer's, followed by the maintainer's Bluesky (was 4pda).
@@ -197,6 +215,11 @@ def rewrite_about_mjs(text, name):
 def browser_rewrite(name, data):
     if name == ABOUT_MJS:
         return rewrite_about_mjs(data.decode("utf-8"), name).encode("utf-8")
+    if name == ABOUT_DIALOG_JS:
+        # The About dialog's "version" line is UniWeb's too.
+        return sub_once(data.decode("utf-8"),
+                        "version: AppConstants.MOZ_APP_VERSION_DISPLAY,",
+                        f"version: {UNIWEB_VERSION_JS},", name).encode("utf-8")
     if name == APPSTRINGS_BROWSER:
         return appstrings(data, name)
     if name == DEFAULT_BOOKMARKS:
@@ -266,6 +289,7 @@ def main():
     browser = browser_replacements()
     rewrite(os.path.join(stage, "browser", "omni.ja"), browser, browser_rewrite,
             expected=["defaults/preferences/firefox-branding.js", ABOUT_MJS,
+                      ABOUT_DIALOG_JS,
                       APPSTRINGS_BROWSER, DEFAULT_BOOKMARKS,
                       "localization/en-US/browser/preferences/preferences.ftl"])
     print(f"browser/omni.ja: {len(browser)} branding entries replaced")

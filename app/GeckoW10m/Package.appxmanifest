@@ -18,20 +18,20 @@
     IgnorableNamespaces="uap uap3 mp rescap">
 
   <!--
-    Version: <Gecko major>.<port release>.<port fix>.<build>
+    Version: <UniWeb major>.<minor>.<patch>.<build>
 
-    The first three are set by hand and mean something: the engine this was
-    built from, the release of the port, and the fix within it. The fourth is
-    a counter the build script increments on every single build and never
-    resets, so no two packages ever carry the same number, installing over an
-    older one always works, and the line the shell writes at the top of the
-    log names exactly one package. See tools/build-appx.sh and
-    app/GeckoW10m/build-number.txt.
+    UniWeb's own version, not the engine's: the first three are set by hand
+    in app/GeckoW10m/version.txt. The fourth is 0 for a Store upload (the
+    Store requires it) and otherwise a counter the build script increments
+    on every single build and never resets, so no two development packages
+    carry the same number, installing over an older one always works, and
+    the line the shell writes at the top of the log names exactly one
+    package. See tools/build-appx.sh and app/GeckoW10m/build-number.txt.
   -->
   <Identity
       Name="ZuneTracks.UniWeb"
       Publisher="CN=3ED86B18-5F5F-4AE0-AA9C-697B841F55A7"
-      Version="155.0.2.0"
+      Version="1.0.0.0"
       ProcessorArchitecture="arm" />
 
   <mp:PhoneIdentity
