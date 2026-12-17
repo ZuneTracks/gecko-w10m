@@ -1079,6 +1079,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass \
 # The certificate the package is signed with. A phone will not install a
 # sideloaded package whose signer it does not trust, so this travels with it.
 if [ -f "$APP/UniWeb.cer" ]; then
+  # Only the signer's certificate: an older one left here gets trusted by
+  # mistake and the package then refuses to install.
+  find "$OUT" -maxdepth 1 -name '*.cer' ! -name UniWeb.cer -delete
   cp "$APP/UniWeb.cer" "$OUT/UniWeb.cer"
   cat > "$OUT/INSTALL.txt" <<'INSTALL'
 UniWeb for Windows 10 Mobile
@@ -1125,6 +1128,14 @@ if [ "${GECKO_W10M_STORE_UPLOAD:-}" = 1 ]; then
   cp "$PKG" "$BUNDLE_DIR/"
   "$BIN/makeappx.exe" bundle /d "$(cygpath -w "$BUNDLE_DIR")" /p "$(cygpath -w "$BUNDLE")" /bv "$VERSION" /o
   rm -rf "$BUNDLE_DIR"
+  # The Store re-signs it, but the same bundle is handy to sideload, and an
+  # unsigned bundle fails there as an untrusted certificate.
+  powershell.exe -NoProfile -ExecutionPolicy Bypass \
+    -File "$(cygpath -w "$ROOT/tools/sign-appx.ps1")" \
+    -Package "$(cygpath -w "$BUNDLE")" \
+    -Certificate "$(cygpath -w "$CERT")" \
+    -Subject "$PUBLISHER" \
+    -SdkBin "$(cygpath -w "$BIN")"
   python - "$(cygpath -w "$UPLOAD")" "$(cygpath -w "$BUNDLE")" <<'PY'
 import os, sys, zipfile
 upload, bundle = sys.argv[1], sys.argv[2]
