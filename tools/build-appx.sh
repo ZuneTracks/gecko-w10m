@@ -62,8 +62,18 @@ export MSYS2_ARG_CONV_EXCL="*"
 # Windows accepts only a strictly higher version.
 COUNTER="$APP/build-number.txt"
 [ -f "$COUNTER" ] || echo 0 > "$COUNTER"
-BUILD="$(( $(tr -cd '0-9' < "$COUNTER") + 1 ))"
-echo "$BUILD" > "$COUNTER"
+if [ -n "${GECKO_W10M_VERSION:-}" ]; then
+  # A release for the Store, whose versions must end in .0: the version is
+  # given whole and the counter is left alone.
+  if ! [[ "$GECKO_W10M_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "GECKO_W10M_VERSION must be four numbers, not '$GECKO_W10M_VERSION'" >&2
+    exit 1
+  fi
+  BUILD="${GECKO_W10M_VERSION##*.}"
+else
+  BUILD="$(( $(tr -cd '0-9' < "$COUNTER") + 1 ))"
+  echo "$BUILD" > "$COUNTER"
+fi
 
 # The first three fields are the engine's own version, from the Firefox tree
 # the package carries (browser/config/version.txt: "155.0.1" -> 155.0.1, and
@@ -81,6 +91,7 @@ if ! [[ "$BASE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 VERSION="$BASE.$BUILD"
+[ -n "${GECKO_W10M_VERSION:-}" ] && VERSION="$GECKO_W10M_VERSION"
 # Write it back, so the tree records the package it produced.
 python - "$(cygpath -w "$APP/Package.appxmanifest")" "$VERSION" <<'PY'
 import re, sys
@@ -1099,3 +1110,29 @@ fi
 echo
 echo "PACKAGE: $PKG"
 ls -la "$PKG" | awk '{printf "  %.1f MB\n", $5/1048576}'
+
+# What Partner Center takes: GECKO_W10M_STORE_UPLOAD=1 also bundles the
+# package and wraps the bundle in an .appxupload. The Store signs what it
+# publishes itself. No .appxsym: the engine and the shell are built without
+# PDBs. The Store wants versions ending in .0 (GECKO_W10M_VERSION).
+if [ "${GECKO_W10M_STORE_UPLOAD:-}" = 1 ]; then
+  [ "$FLAVOUR" = store ] || { echo "a Store upload is made from the store flavour only" >&2; exit 1; }
+  [ "${VERSION##*.}" = 0 ] || echo "    WARNING: the Store refuses a version not ending in .0 ($VERSION)" >&2
+  echo "=== store upload ==="
+  BUNDLE="$OUT/UniWeb_${VERSION}_ARM.appxbundle"
+  UPLOAD="$OUT/UniWeb_${VERSION}_ARM.appxupload"
+  BUNDLE_DIR="$OUT/bundle-$VERSION"
+  rm -rf "$BUNDLE_DIR" "$BUNDLE" "$UPLOAD"
+  mkdir -p "$BUNDLE_DIR"
+  cp "$PKG" "$BUNDLE_DIR/"
+  "$BIN/makeappx.exe" bundle /d "$(cygpath -w "$BUNDLE_DIR")" /p "$(cygpath -w "$BUNDLE")" /bv "$VERSION" /o
+  rm -rf "$BUNDLE_DIR"
+  python - "$(cygpath -w "$UPLOAD")" "$(cygpath -w "$BUNDLE")" <<'PY'
+import os, sys, zipfile
+upload, bundle = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(upload, "w", zipfile.ZIP_STORED) as z:
+    z.write(bundle, os.path.basename(bundle))
+PY
+  echo "BUNDLE: $BUNDLE"
+  echo "UPLOAD: $UPLOAD"
+fi
