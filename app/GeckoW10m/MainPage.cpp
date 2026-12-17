@@ -349,6 +349,19 @@ MainPage::MainPage() {
   auto bounds = Window::Current().Bounds();
   const int pixelWidth = static_cast<int>(bounds.Width * raw + 0.5);
   const int pixelHeight = static_cast<int>(bounds.Height * raw + 0.5);
+
+  // The engine asks the screen's density of a device context, and there is
+  // none for an app to ask (W10mStoreImports.cpp); this is the answer it gets.
+  // The process has one Win32 environment block, which is where xul reads it.
+  {
+    const float logicalDpi = winrt::Windows::Graphics::Display::
+        DisplayInformation::GetForCurrentView()
+            .LogicalDpi();
+    const std::wstring dpiText =
+        std::to_wstring(static_cast<int>(logicalDpi + 0.5f));
+    ::SetEnvironmentVariableW(L"GECKO_W10M_LOGICAL_DPI", dpiText.c_str());
+    Log::Write(L"view: logical dpi", dpiText);
+  }
   Log::Write(L"view: asking the engine for " + std::to_wstring(pixelWidth) +
              L"x" + std::to_wstring(pixelHeight) + L" physical pixels");
   // The ceiling probe asks for surfaces the size of the screen, because that
