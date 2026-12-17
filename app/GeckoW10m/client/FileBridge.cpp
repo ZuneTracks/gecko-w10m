@@ -14,6 +14,7 @@
 #include <winrt/Windows.Storage.AccessCache.h>
 #include <winrt/Windows.Storage.FileProperties.h>
 #include <winrt/Windows.Storage.Pickers.h>
+#include <winrt/Windows.UI.Popups.h>
 
 #include "client/Log.h"
 
@@ -459,19 +460,49 @@ void LaunchFile(StorageFile const& file, std::wstring const& what) {
                });
 }
 
+// When the folder cannot be shown: where the file is, for the Files app,
+// and the choice to open it, rather than launching a file no app may take.
+void ShowWhere(StorageFile const& file, std::wstring const& why) {
+  Log::Write(why);
+  if (!file) {
+    return;
+  }
+  gUi.RunAsync(
+      winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [file]() {
+        try {
+          using winrt::Windows::UI::Popups::MessageDialog;
+          using winrt::Windows::UI::Popups::UICommand;
+          const std::wstring where(file.Path());
+          MessageDialog dialog(
+              winrt::hstring(L"This phone does not let apps open that folder. "
+                             L"The file is saved in:\n\n" +
+                             where +
+                             L"\n\nYou can find it with the Files app."),
+              L"Show in folder");
+          dialog.Commands().Append(UICommand(
+              L"Open file", [file](auto const&) {
+                LaunchFile(file, std::wstring(file.Path()));
+              }));
+          dialog.Commands().Append(UICommand(L"Close"));
+          dialog.DefaultCommandIndex(1);
+          dialog.CancelCommandIndex(1);
+          dialog.ShowAsync();
+        } catch (winrt::hresult_error const& error) {
+          Log::Write(L"open: could not say where the file is",
+                     std::wstring(error.message()));
+        }
+      });
+}
+
 // Shows the folder, with the file selected where the system can; when it
-// will not show it, the file itself is opened, so the user always sees
-// something.
+// will not show it, says where the file is.
 void LaunchFolder(StorageFolder const& folder, std::wstring const& what,
                   StorageFile const& file = nullptr) {
   gUi.RunAsync(
       winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
       [folder, what, file]() {
         auto fallBack = [file](std::wstring const& why) {
-          Log::Write(why);
-          if (file) {
-            LaunchFile(file, std::wstring(file.Path()));
-          }
+          ShowWhere(file, why);
         };
         try {
           IAsyncOperation<bool> op{nullptr};
@@ -497,12 +528,14 @@ void LaunchFolder(StorageFolder const& folder, std::wstring const& what,
         } catch (winrt::hresult_error const& error) {
           Log::Write(L"open: the system would not show " + what,
                      std::wstring(error.message()));
-          fallBack(L"open: opening the file instead");
+          fallBack(L"open: the system would not show it");
         }
       });
 }
 
-// Shows the folder a file is in when the app may see it, else opens the file.
+// Shows the folder a file is in: the parent the system hands over, else the
+// folder by its path (the app's own folder in Downloads may be reachable so
+// though not as a parent), else says where the file is.
 void RevealFile(StorageFile const& file) {
   const std::wstring where(file.Path());
   file.GetParentAsync().Completed(
@@ -515,10 +548,36 @@ void RevealFile(StorageFile const& file) {
         }
         if (parent) {
           LaunchFolder(parent, std::wstring(parent.Path()), file);
-        } else {
-          Log::Write(L"open: no access to the folder of " + where +
-                     L", opening the file instead");
-          LaunchFile(file, where);
+          return;
+        }
+        std::wstring folder = where;
+        const size_t slash = folder.find_last_of(L"\\/");
+        if (folder.empty() || slash == std::wstring::npos) {
+          ShowWhere(file, L"open: no folder known for " + where);
+          return;
+        }
+        folder.resize(slash);
+        try {
+          StorageFolder::GetFolderFromPathAsync(winrt::hstring(folder))
+              .Completed([file, folder](
+                             IAsyncOperation<StorageFolder> const& fop,
+                             AsyncStatus fstatus) {
+                StorageFolder found{nullptr};
+                try {
+                  found = fstatus == AsyncStatus::Completed ? fop.GetResults()
+                                                            : nullptr;
+                } catch (...) {
+                }
+                if (found) {
+                  Log::Write(L"open: reached " + folder + L" by its path");
+                  LaunchFolder(found, folder, file);
+                } else {
+                  ShowWhere(file, L"open: no access to " + folder);
+                }
+              });
+        } catch (winrt::hresult_error const& error) {
+          ShowWhere(file, L"open: no access to " + folder + L": " +
+                              std::wstring(error.message()));
         }
       });
 }
