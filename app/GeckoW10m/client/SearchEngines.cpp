@@ -75,7 +75,7 @@ std::wstring SearchEngines::Destination(std::wstring_view query) {
   if (id == SearchEngineId::Custom) {
     tmpl = BrowserPreferences::Shared().CustomSearchTemplate();
     if (tmpl.find(L"%s") == std::wstring::npos) {
-      tmpl = QueryTemplate(SearchEngineId::Google);
+      tmpl = QueryTemplate(SearchEngineId::DuckDuckGo);
     }
   }
   auto encoded = PercentEncodeQuery(query);

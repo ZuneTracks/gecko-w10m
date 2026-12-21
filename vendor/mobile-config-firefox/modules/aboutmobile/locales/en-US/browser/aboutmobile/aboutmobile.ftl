@@ -38,6 +38,10 @@ aboutmobile-preference-mcfAppmenuShowAllEntries =
     .label = Show full App Menu
     .description = Don't hide any items in App Menu
 
+aboutmobile-preference-mcfUrlbarShowResults =
+    .label = Show suggestions while typing
+    .description = A list of matching sites and searches over the page as you type in the address bar
+
 aboutmobile-preference-browserUrlbarTrimHttps =
     .label = Always show website's protocol
     .description = Show https prefix in the tab url

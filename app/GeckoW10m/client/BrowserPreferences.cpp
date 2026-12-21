@@ -65,7 +65,8 @@ void BrowserPreferences::SetInt(std::wstring_view section,
 // ---- Typed accessors -------------------------------------------------------
 
 SearchEngineId BrowserPreferences::SearchEngine() const {
-  auto raw = GetString(L"SearchSettings", L"searchEngine", L"google");
+  auto raw = GetString(L"SearchSettings", L"searchEngine", L"duckDuckGo");
+  if (raw == L"google") return SearchEngineId::Google;
   if (raw == L"yahoo") return SearchEngineId::Yahoo;
   if (raw == L"bing") return SearchEngineId::Bing;
   if (raw == L"brave") return SearchEngineId::Brave;
@@ -73,11 +74,12 @@ SearchEngineId BrowserPreferences::SearchEngine() const {
   if (raw == L"ecosia") return SearchEngineId::Ecosia;
   if (raw == L"startpage") return SearchEngineId::Startpage;
   if (raw == L"custom") return SearchEngineId::Custom;
-  return SearchEngineId::Google;
+  return SearchEngineId::DuckDuckGo;
 }
 void BrowserPreferences::SetSearchEngine(SearchEngineId id) {
-  const wchar_t* v = L"google";
+  const wchar_t* v = L"duckDuckGo";
   switch (id) {
+    case SearchEngineId::Google: v = L"google"; break;
     case SearchEngineId::Yahoo: v = L"yahoo"; break;
     case SearchEngineId::Bing: v = L"bing"; break;
     case SearchEngineId::Brave: v = L"brave"; break;

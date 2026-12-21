@@ -252,6 +252,37 @@ button[id^="urlbar-engine-one-off-item-Amazon"] {
     display: none !important;
 }
 
+/* gecko-w10m: no results list over the page while typing, unless
+ * mcf.urlbar.showResults is on (about:mobile). Enter still opens the address
+ * or searches with the engine shown in the bar. */
+@media not (-moz-pref("mcf.urlbar.showResults")) {
+    .urlbarView {
+        display: none !important;
+    }
+
+    /* Nothing to make room for: the focused bar keeps its own height instead
+     * of stretching up the screen as an empty white box. And it keeps its
+     * wide layout for as long as it has focus: Firefox ends breakout-extend
+     * whenever the (hidden) view closes, which it does between keystrokes,
+     * and the buttons beside the bar flashed through on every letter. */
+    #urlbar[breakout][breakout-extend],
+    #urlbar[breakout][focused] {
+        left: 11vw !important;
+        width: 80vw !important;
+        z-index: 5 !important;
+        top: auto !important;
+        bottom: 0 !important;
+    }
+
+    @media -moz-pref("mcf.toolbar.positionOnTop") {
+        #urlbar[breakout][breakout-extend],
+        #urlbar[breakout][focused] {
+            top: 0 !important;
+            bottom: auto !important;
+        }
+    }
+}
+
 /* Ensure the URL bar's suggestions are always visible */
 #navigator-toolbox {
     z-index: 9999 !important;

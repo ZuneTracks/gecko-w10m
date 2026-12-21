@@ -29,6 +29,13 @@ if [ -z "$GECKO_W10M_DIST" ] && [ -f "$GECKO_W10M_OBJ/dist/firefox/omni.ja" ]; t
   GECKO_W10M_DIST="$GECKO_W10M_OBJ/dist/firefox"
 fi
 DIST="${GECKO_W10M_DIST:-$GECKO_W10M_OBJ/dist/bin}"
+# A packaged tree older than the last link ships the old xul.dll, patched with
+# the new linker map: the thunk patch then misses and the app crashes at start.
+if [ "$DIST" != "$GECKO_W10M_OBJ/dist/bin" ] &&
+   [ "$GECKO_W10M_OBJ/dist/bin/xul.dll" -nt "$DIST/xul.dll" ]; then
+  echo "ERROR: $DIST/xul.dll is older than dist/bin/xul.dll -- run tools/package.sh first" >&2
+  exit 1
+fi
 # The object directory, for the linker maps the binary patches below need.
 # It used to be derived from DIST by stripping /dist/bin, which the packaged
 # tree does not end in -- and the thunk patch then silently found no map.

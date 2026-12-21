@@ -1634,10 +1634,80 @@ function gecko_h264ify() {
                 Services.console.logStringMessage(
                     "gecko: h264ify failed on " + host + ": " + e);
             }
+            gecko_no_ambient(win, host);
         }
     };
     Services.obs.addObserver(observer, "content-document-global-created");
     Services.obs.addObserver(observer, "document-element-inserted");
+}
+
+// YouTube's Ambient mode (dark theme) copies the video into a large blurred
+// canvas behind the player and cross-fades two of them all the time. On a
+// Lumia 1520 that redrew 9 of the screen's 30 tiles on every frame and the
+// compositor dropped a third of a 30 fps video; with Ambient mode off it
+// showed every frame. The setting lives in YouTube's own cookies and comes
+// back on, so the canvases are hidden here on the gecko.h264ify.hosts, which
+// also stops the page painting into them. gecko.youtube.ambient true leaves
+// them alone.
+const GECKO_NO_AMBIENT_SELECTOR = [
+    "#cinematics", "#cinematic-container", "#cinematics-container",
+    "ytm-cinematic-container-renderer", "ytm-cinematic-container",
+    "ytd-cinematic-container-renderer", "[id*='cinematic']",
+    "[class*='cinematic-container']", "[class*='CinematicContainer']",
+    "[class*='ytmCinematic']", "canvas[class*='cinematic']",
+].join(", ");
+
+function gecko_no_ambient(win, host) {
+    if (Services.prefs.getBoolPref("gecko.youtube.ambient", false)) {
+        return;
+    }
+    try {
+        const css = GECKO_NO_AMBIENT_SELECTOR +
+            " { display: none !important; }";
+        win.windowUtils.loadSheetUsingURIString(
+            "data:text/css;charset=utf-8," + encodeURIComponent(css),
+            win.windowUtils.AUTHOR_SHEET);
+    } catch (e) {
+        Services.console.logStringMessage(
+            "gecko: ambient mode not hidden on " + host + ": " + e);
+        return;
+    }
+    // Once a session: what the rule caught, and any large canvas it did not,
+    // so a renamed container shows up in the notes.
+    if (gecko_no_ambient.reported) {
+        return;
+    }
+    win.setTimeout(() => {
+        try {
+            const doc = win.document;
+            const hidden = doc.querySelectorAll(GECKO_NO_AMBIENT_SELECTOR);
+            const names = el => el.localName +
+                (el.id ? "#" + el.id : "") +
+                (typeof el.className === "string" && el.className
+                    ? "." + el.className.trim().split(/\s+/).join(".") : "");
+            const big = [];
+            for (const c of doc.querySelectorAll("canvas")) {
+                const r = c.getBoundingClientRect();
+                if (r.width * r.height >= 200 * 150 &&
+                    win.getComputedStyle(c).display !== "none") {
+                    big.push(names(c) + " in " +
+                        (c.parentElement ? names(c.parentElement) : "?") +
+                        " " + Math.round(r.width) + "x" +
+                        Math.round(r.height));
+                }
+            }
+            if (!hidden.length && !big.length) {
+                return;
+            }
+            gecko_no_ambient.reported = true;
+            Services.console.logStringMessage(
+                "gecko: ambient mode on " + host + ": hid " + hidden.length +
+                (hidden.length ? " (" + Array.from(hidden).slice(0, 4)
+                    .map(names).join(", ") + ")" : "") +
+                "; large canvases still shown: " +
+                (big.length ? big.slice(0, 4).join(", ") : "none"));
+        } catch (e) {}
+    }, 20000);
 }
 
 // Sites that turn a phone away, shown the browser as a computer's: Firefox

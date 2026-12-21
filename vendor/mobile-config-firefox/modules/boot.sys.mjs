@@ -75,6 +75,8 @@ function set_default_preferences() {
     // gecko-w10m: themes/release/chrome/w10m-touch.css
     PrefManager.defaultPref('mcf.touchUI.enabled', true);
     PrefManager.defaultPref('mfc.urlbar.showTrustButton', false);
+    // gecko-w10m: themes/release/chrome/urlbar.css
+    PrefManager.defaultPref('mcf.urlbar.showResults', false);
 }
 
 /**
